@@ -1,7 +1,16 @@
 ///|
 test "ASCII comparator preserves unsigned UTF-8 ordering" {
   let prefix = "a shared prefix that exceeds a short machine word"
-  let ascii = ["", "a", "a\u0000", "a\u0004b", "b", "b-long", prefix, prefix + "x"]
+  let ascii = [
+    "",
+    "a",
+    "a\u0000",
+    "a\u0004b",
+    "b",
+    "b-long",
+    prefix,
+    prefix + "x",
+  ]
   for query in ascii {
     assert_true(is_ascii(query))
     let encoded = @utf8.encode(query)
@@ -34,7 +43,7 @@ test "ordinary lookup agrees with encoded lookup throughout a mixed catalog" {
   ]
   for row in rows {
     let (key, translation) = row
-    cat.messages.push({ key: @utf8.encode(key), translation })
+    cat.messages.push({ key: @utf8.encode(key), translation, })
   }
   let cases = [
     ("", Some("header")),

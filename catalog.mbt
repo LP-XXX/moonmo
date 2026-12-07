@@ -151,7 +151,7 @@ fn is_ascii(s : String) -> Bool {
 }
 
 ///|
-fn compare_key_ascii(entry_key : Bytes, query : String) -> Int {
+fn compare_key_ascii(entry_key : Bytes, query : String) -> Int32 {
   let entry_length = entry_key.length()
   let query_length = query.length()
   // An ASCII code unit has the same unsigned value as its single UTF-8 byte.
