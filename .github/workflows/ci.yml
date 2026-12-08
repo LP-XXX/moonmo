@@ -21,6 +21,8 @@ jobs:
           echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
       - run: moon version --all
       - run: moon update
+      - run: moon fmt --check
+        if: matrix.target == 'native'
       - uses: actions/setup-node@v4
         if: matrix.target == 'js'
         with:
@@ -41,3 +43,75 @@ jobs:
       - name: Compare native and wasm-gc output bytes
         if: matrix.target == 'native'
         run: python scripts/compare_targets.py
+      - name: Prepare GNU gettext and its locale
+        if: matrix.target == 'native'
+        timeout-minutes: 3
+        run: |
+          set -euo pipefail
+          if ! command -v msgfmt || ! command -v zstd; then
+            sudo apt-get update -qq
+            sudo apt-get install -y gettext zstd
+          fi
+          sudo locale-gen de_DE.UTF-8
+          moon -C interop build --target native bridge
+      - name: GNU smoke and same-input native, wasm, wasm-gc comparison
+        if: matrix.target == 'native'
+        timeout-minutes: 2
+        run: python -B scripts/gnu_diff_smoke.py --smoke --evidence-dir "$RUNNER_TEMP/moonmo-t2b"
+      - name: Archive GNU smoke summaries and any counterexample
+        if: always() && matrix.target == 'native'
+        uses: actions/upload-artifact@v4
+        with:
+          name: gnu-diff-smoke
+          path: ${{ runner.temp }}/moonmo-t2b
+          if-no-files-found: ignore
+      - name: GNU and Yan interoperability matrix
+        if: matrix.target == 'native'
+        timeout-minutes: 4
+        run: python -B interop/verify_interop.py matrix --msgfmt msgfmt
+      - name: Verify pinned upstream catalogs
+        if: matrix.target == 'native'
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          export MOONMO_UPSTREAM="$(mktemp -d)"
+          trap 'rm -rf -- "$MOONMO_UPSTREAM"' EXIT
+          python -B - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          import shutil
+          import subprocess
+          from urllib.request import urlopen
+          from zipfile import ZipFile
+
+          root = Path(os.environ["MOONMO_UPSTREAM"])
+          manifest = json.loads(Path("interop/upstream/MANIFEST.json").read_bytes())
+          archives = {}
+          for row in manifest:
+              url, member = row["source"].split(" :: ")
+              release = row["release"]
+              if release not in archives:
+                  if release.endswith(".whl"):
+                      with urlopen("https://pypi.org/pypi/Django/5.2.8/json", timeout=30) as response:
+                          files = json.load(response)["urls"]
+                      url, = (item["url"] for item in files if item["filename"] == release)
+                  archive = root / release
+                  with urlopen(url, timeout=30) as response, archive.open("wb") as stream:
+                      shutil.copyfileobj(response, stream)
+                  archives[release] = archive
+              archive = archives[release]
+              if release.endswith(".conda"):
+                  with ZipFile(archive) as package:
+                      payload, = (name for name in package.namelist() if name.startswith("pkg-"))
+                      with package.open(payload) as compressed:
+                          data = subprocess.check_output(["tar", "--zstd", "-xOf", "-", member],
+                                                         input=compressed.read(), timeout=30)
+              else:
+                  with ZipFile(archive) as package:
+                      data = package.read(member)
+              target = root / row["path"]
+              target.parent.mkdir(parents=True, exist_ok=True)
+              target.write_bytes(data)
+          PY
+          python -B interop/verify_interop.py upstream --upstream-dir "$MOONMO_UPSTREAM"
