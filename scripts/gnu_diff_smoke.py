@@ -73,23 +73,30 @@ class Batch:
 
 
 def build_drivers(batch):
+    """Build only the two drivers this module owns, inside the root workspace.
+
+    The queries run through fs/oracle, so no build ever enters the optional
+    interop module, and no third-party dependency archive is installed into
+    the checkout.  The build is not pinned with --frozen: a pristine clone has
+    no modules directory yet, and the gate has to run there, so moon resolves
+    the manifest-pinned workspace dependencies itself.
+    """
     drivers = {}
     for target in TARGETS:
         paths = {}
-        for cwd, packages in ((ROOT, ("fs/oracle", "fs/mutations")),
-                              (ROOT / "interop", ("bridge",))):
-            output = batch.run("build", ["moon", "build", "--frozen", "--output-json",
-                                         "--target", target, *packages], cwd=cwd)
-            for line in output.splitlines():
-                if not line.startswith(b"{"):
-                    continue
-                row = json.loads(line)
-                if row.get("$message_type") == "artifact":
-                    name = row["package"].rsplit("/", 1)[-1]
-                    if row["target_backend"] != target or name in paths:
-                        raise ValueError(f"unexpected build artifact: {row}")
-                    paths[name] = Path(row["path"])
-        if paths.keys() != {"bridge", "oracle", "mutations"}:
+        output = batch.run("build", ["moon", "build", "--output-json",
+                                     "--target", target, "fs/oracle", "fs/mutations"],
+                           cwd=ROOT)
+        for line in output.splitlines():
+            if not line.startswith(b"{"):
+                continue
+            row = json.loads(line)
+            if row.get("$message_type") == "artifact":
+                name = row["package"].rsplit("/", 1)[-1]
+                if row["target_backend"] != target or name in paths:
+                    raise ValueError(f"unexpected build artifact: {row}")
+                paths[name] = Path(row["path"])
+        if paths.keys() != {"oracle", "mutations"}:
             raise ValueError(f"incomplete build artifacts for {target}: {paths}")
         drivers[target] = {name: [path] if target == "native" else ["moonrun", path]
                            for name, path in paths.items()}
@@ -231,14 +238,24 @@ def make_catalog(batch, msgfmt, root, path, number, size, rng):
 
 
 def bridge_query(batch, drivers, path, queries, root):
-    plan = root / f"{path.stem}.bridge.json"
-    dump(plan, queries)
+    """Ask every target for the same queries through fs/oracle's public lookups."""
+    dump(root / f"{path.stem}.bridge.json", queries)
+    fixtures = root / "bridge"
+    (fixtures / "oracle").mkdir(parents=True, exist_ok=True)
+    (fixtures / "catalogs").mkdir(parents=True, exist_ok=True)
+    relative = f"catalogs/{path.name}"
+    shutil.copyfile(path, fixtures / relative)
+    dump(fixtures / "oracle" / "golden.json",
+         [{"file": relative, "query": query, "value": None} for query in queries])
     answers = {}
     for target, commands in drivers.items():
         output = root / f"{path.stem}.{target}.json"
-        batch.run(f"{target} bridge", [*commands["bridge"], "moonmo", path, plan, output])
-        values = json.loads(output.read_bytes())
-        if type(values) is not list or len(values) != len(queries) or any(type(v) is not str for v in values):
+        batch.run(f"{target} bridge", [*commands["oracle"], fixtures, output])
+        rows = json.loads(output.read_bytes())
+        if type(rows) is not list:
+            raise ValueError(f"{target}/{path.stem}: invalid bridge output")
+        values = [row.get("value") if type(row) is dict else None for row in rows]
+        if len(values) != len(queries) or any(type(value) is not str for value in values):
             raise ValueError(f"{target}/{path.stem}: invalid bridge output")
         answers[target] = values
     return answers
@@ -282,14 +299,22 @@ def checked_o1(batch, drivers, root, cases, streams, evidence):
     return len(rows)
 
 
-def mutation_parity(batch, drivers, root, frames, streams, evidence):
-    bundle = root / "mutations.bin"
+def outcome_summary(counts):
+    """Split one per-frame outcome Counter into a machine-checkable distribution."""
+    rejected = {variant: count for variant, count in sorted(counts.items())
+                if variant != "OK"}
+    return {"accepted": counts.get("OK", 0), "rejected": sum(rejected.values()),
+            "error_variants": rejected, "distinct_error_variants": len(rejected)}
+
+
+def mutation_parity(batch, drivers, root, frames, streams, evidence, label="mutations"):
+    bundle = root / f"{label}.bin"
     with bundle.open("wb") as stream:
         for _, data, _ in frames:
             write_frame(stream, data)
     outputs = {}
     for target, commands in drivers.items():
-        output = root / f"mutations.{target}.txt"
+        output = root / f"{label}.{target}.txt"
         try:
             stdout = batch.run(f"{target} mutations", [*commands["mutations"], bundle, str(len(frames)), output])
         except (RuntimeError, subprocess.SubprocessError) as exc:
@@ -344,6 +369,7 @@ def validate(args, batch, root, evidence, stats):
     producer = batch.run("msgfmt version", [msgfmt, "--version"]).splitlines()[0]
     if b"GNU gettext" not in producer:
         raise ValueError(f"unexpected producer: {producer!r}")
+    stats["producer"] = producer.decode("utf-8", "replace")
     dll = ""
     if os.name == "nt":
         dll = args.libintl or str(Path(msgfmt).with_name("libintl-8.dll"))
@@ -354,6 +380,8 @@ def validate(args, batch, root, evidence, stats):
     values, backend, effective = gnu_query(batch, root, "not-installed", [["gettext", MARKER]], dll)
     if values != [MARKER.encode()]:
         raise ValueError("GNU unloaded-domain negative control failed")
+    stats["backend"] = backend
+    stats["locale"] = effective
     print(f"seed={SEED} profile={args.profile} catalogs={catalog_count} queries/catalog={query_count}")
     print(f"producer={producer.decode()} backend={backend} locale={effective} negative_control=PASS", flush=True)
     cases, frames = [], []
@@ -403,7 +431,7 @@ def validate(args, batch, root, evidence, stats):
         print(f"{path.stem} {layout} SHA-256={identity}", flush=True)
 
     # Retain the signed B1 and strict-rejection cases as distinct expectations.
-    strict_count = 0
+    strict_count, strict_frames = 0, []
     for case in case_definitions():
         if case["id"] not in {"B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8"}:
             continue
@@ -420,7 +448,7 @@ def validate(args, batch, root, evidence, stats):
                     raise ValueError(f"{tag}: GNU expectation {gnu_expected!r}, got {gnu[j]!r}")
                 if tag != "B1":
                     error = ERROR.match(moonmo_expected[1])
-                    frames.append((tag, data, ".".join(error.groups())))
+                    strict_frames.append((tag, data, ".".join(error.groups())))
                     strict_count += 1
             if tag == "B1":
                 answers = bridge_query(batch, drivers, path, queries, root)
@@ -436,16 +464,25 @@ def validate(args, batch, root, evidence, stats):
             save_case(evidence, path, {"case": tag, "queries": queries, "error": str(exc)})
             raise
 
+    stats["generated_mutant_frames"] = len(frames)
     stats["mutation_outcomes"] = mutation_parity(batch, drivers, root, frames, streams, evidence)
+    stats["strict_b_frames"] = len(strict_frames)
+    stats["strict_b_outcomes"] = mutation_parity(batch, drivers, root, strict_frames, streams,
+                                                 evidence, "strict-b")
+    stats["generated_mutant_summary"] = outcome_summary(stats["mutation_outcomes"])
+    stats["strict_b_summary"] = outcome_summary(stats["strict_b_outcomes"])
     stats["b_gnu_validated"] += strict_count
     stats["o1_checked"] = checked_o1(batch, drivers, root, cases, streams, evidence)
     if stats["a_compared"] != catalog_count * (query_count - 2):
         raise ValueError("GNU common-contract denominator is zero or incomplete")
+    digests = {}
     for target, stream in streams.items():
         document = {"seed": SEED, "profile": args.profile, "records": stream}
         output = evidence / f"{args.profile}.{target}.json"
         dump(output, document)
-        print(f"{target}: {len(stream)} normalized rows, SHA-256={sha256(output.read_bytes()).hexdigest()}")
+        digests[target] = sha256(output.read_bytes()).hexdigest()
+        print(f"{target}: {len(stream)} normalized rows, SHA-256={digests[target]}")
+    stats["target_sha256"] = digests
     if not streams["native"] or any(stream != streams["native"] for stream in streams.values()):
         raise ValueError("three-target normalized summaries differ")
     stats["parity_rows"] = len(streams["native"])

@@ -53,7 +53,6 @@ jobs:
             sudo apt-get install -y gettext zstd
           fi
           sudo locale-gen de_DE.UTF-8
-          moon -C interop build --target native bridge
       - name: GNU smoke and same-input native, wasm, wasm-gc comparison
         if: matrix.target == 'native'
         timeout-minutes: 2
