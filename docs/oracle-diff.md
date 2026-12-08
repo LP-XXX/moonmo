@@ -41,3 +41,26 @@ python scripts/mutate_fixtures.py --per-fixture 2048
 | Distinct mutations per fixture, 140 × 2,048 | 286,720 | 28,631 accepted and 258,089 typed rejections |
 
 The valid random catalogs exercise both byte orders, metadata folding, Unicode, contexts, empty slots and missing keys. The round-4 stream adds 16 edits per catalog while preserving the first 2,000 catalogs and their 16 earlier edits. The fixture script deduplicates structural changes, truncations and scattered edits per original file. Mutation workers check accepted catalogs against their validated raw entries and compare every frame’s acceptance or concrete rejection diagnostic across targets. Both mutation batches finished with zero panics and identical outcome streams. Python supplies the reference for the valid random catalogs.
+
+## Independent GNU consumer calibration
+
+Everything above compares moonmo with Python's `gettext.GNUTranslations`. The GNU runtime consumer (`gettext` / `ngettext` from `libintl`) is an independent implementation, so it is calibrated separately instead of being assumed:
+
+```sh
+python scripts/gnu_consumer_probe.py \
+    --msgfmt <MSGFMT_BIN> --gettext <GETTEXT_BIN> --ngettext <NGETTEXT_BIN> \
+    [--repo <checkout>] [--work <scratch>] [--log <evidence log>] \
+    [--targets native,wasm,wasm-gc] [--no-throughput]
+```
+
+The probe is black box only: it runs the recorded GNU binaries and never contains GNU source. It writes its own probed catalogs with a small revision-0 writer (the layout frozen in SPEC §2.3 A) and compiles the PO cases with the real `msgfmt`, so both the "compiled by msgfmt" and the "hand crafted" shapes are covered.
+
+**Calibration is a hard gate.** `msgfmt` compiles a catalog into `TEXTDOMAINDIR/de/LC_MESSAGES/t2a.mo`, and the probe then queries it with `TEXTDOMAINDIR`, `TEXTDOMAIN`, `LC_ALL=de_DE.UTF-8`, `LANGUAGE=de` and `OUTPUT_CHARSET=UTF-8`. A run only proceeds when the translation `PROBE_TRANSLATED_OK` (not the original `ProbeKey`) comes back **and** a negative control with an unserved locale (`fr_FR.UTF-8`) returns the original text. Without both observations the probe exits `2` and states that the comparison is blocked, so a silent fallback can never be reported as agreement.
+
+**Three fixed classes** (SPEC §1.5 rule 6). A class must agree byte for byte on both sides and with the declared expectation: ordinary, contextual, plural, contextual plural, missing key, explicitly empty translation (including an empty plural slot), the metadata key `""`, big-endian catalogs, a header without `Plural-Forms`, and `nplurals=1`. B class cases are registered per side and never required to be equal: `gettext` on a plural entry whose `plural(1) != 0` (GNU returns `msgstr[0]`, moonmo follows SPEC §2.3 C and returns `msgstr[plural(1)]`), plus the inputs moonmo rejects strictly while GNU consumes them (declared non-UTF-8 charset, non-ASCII bytes without a declared charset, unsorted table, duplicate key, missing NUL terminator, damaged hash header, `nplurals=65`). C class cases require the precise typed error, identical on `native`, `wasm` and `wasm-gc`; GNU's behaviour is recorded for reference only — on the two structurally corrupted catalogs it exits with an access violation rather than a diagnostic.
+
+Two platform details are recorded rather than hidden. The GNU tools write through the C runtime text stream on Windows, so an embedded LF leaves the tool as CRLF; a dedicated control shows the catalog bytes hold LF only, and the probe collapses CRLF on the GNU side before comparing. `ngettext` offers no `-n`, so exactly one trailing newline is stripped from its output while `gettext` is asked for the raw string with `-n`.
+
+**Registered B-class difference O1.** When ngettext queries a key stored only as a singular entry, the calibrated GNU gettext 1.0 consumer returns that singular translation for counts 1 and 2. moonmo's try_ngettext_checked returns None. Its convenience API returns the singular source for n == 1 and the plural source otherwise, matching Python GNUTranslations. For the fixture, GNU returns PROBE_TRANSLATED_OK twice and moonmo returns ProbeKey and ProbeKeys respectively. Check the two expectations separately.
+
+On Windows x64 with GNU gettext-tools/gettext-runtime 1.0, the A-class matrix covers 27 GNU comparisons and four moonmo-only checked lookups across nine cases. The B-class matrix covers 14 assertions across nine cases, including the two O1 counts and their moonmo-only checked lookups. The C-class matrix covers nine malformed catalogs on all three targets. The default throughput run checks 20 catalogs × 50 queries and reports wall time, peak working set on Windows, and failed processes for each mode, including the 1,000 single-query native processes.

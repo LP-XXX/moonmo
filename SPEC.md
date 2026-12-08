@@ -161,6 +161,8 @@ moonmo/
 
 > **细微差异备忘（普通查复数条目）**：若调用 `gettext("apple")` 查询一个在 `.mo` 中以 `apple\0apples` 存储的复数条目，GNU `libintl` 返回 `msgstr[0]`，Python `GNUTranslations` 返回 `msgstr[plural(1)]`。对标准语言（英/法/俄/波/中/日）`plural(1) == 0`，两者一致；若遇到极罕见自定义公式使 `plural(1) != 0`，moonmo 默认对齐 Python Oracle（取 `plural(1)` 并在越界时回落 `forms[0]`），同时在文档中明确标注该行为。
 
+> **B 类有意差异 O1（复数查单数条目）**：键仅存单数译文时，moonmo 的 try_ngettext_checked 返回 None，ngettext 在 n == 1 时返回 msgid，其余计数返回 msgid_plural。这与 Python GNUTranslations 一致。本机 GNU gettext 1.0 的 ngettext 在 n=1、2 时均返回该条目的单数译文。差分测试分别核对两侧结果。
+
 ---
 
 ## 3. 核心数据类型与公共 API（签名级）
