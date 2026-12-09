@@ -7,7 +7,77 @@
 
 `moonmo` is a GNU gettext `.mo` **runtime** written in pure MoonBit: load a compiled MO catalog and look up ordinary, contextual, and plural messages. It is runtime-only — no PO parsing or compilation toolchain. This is an independent implementation, written against the public GNU gettext format specification and observable behavior. `YanFangNie/moongettext` in the same ecosystem is a full toolkit including the PO toolchain; the two projects differ in scope, and the interoperability and performance figures below were measured directly against it.
 
-Published as `LP-XXX/moonmo 0.1.1` on [mooncakes](https://mooncakes.io/docs/LP-XXX/moonmo), verified by consuming it with `moon add` from an empty directory.
+Published as `LP-XXX/moonmo 0.1.1` on [mooncakes](https://mooncakes.io/docs/LP-XXX/moonmo). `moon add LP-XXX/moonmo` in an empty project resolves to 0.1.1, and a program compiled and run against that version works.
+
+## Scope and non-goals
+
+In scope: parsing GNU MO revision 0.0 (little- and big-endian), strict load-time validation, ordinary/contextual/plural lookups with source-text fallback, a `try_*` family that tells "missing" apart from "explicitly empty", a self-contained `Plural-Forms` lexer, parser and evaluator, and two optional adapters (file loading, moonpug callback). The core takes only `Bytes`; it reads no files and looks at no environment variables.
+
+Out of scope: no PO parsing, and no replacement for GNU msgfmt or any PO-to-MO compiler; no format other than MO (JSON, XLIFF, …); no bundled ICU/CLDR plural tables — plural semantics come only from the catalog's `Plural-Forms` header; no language negotiation, locale path conventions, or translation content management, which belong to the caller and the `fs` package; no browser or front-end runtime promise — this project is verified on MoonBit's native, wasm, wasm-gc and the js backend under Node.js 24, and Wasm artifacts are loaded by moonrun or a host, not verified in a browser.
+
+## Three ways to run it
+
+The three entry points are independent. The requirements column lists what that entry point needs; expected output is standard output only; failure conditions are reasons to stop and investigate.
+
+| Entry | Requirements and platform | Command | Expected output | Failure conditions |
+| --- | --- | --- | --- | --- |
+| ① Shortest judge demo | MoonBit toolchain (measured here with `moon 0.1.20261126`); no Python, GNU gettext or Node needed; any platform that runs native or wasm-gc | `moon run --target wasm-gc examples/demo` | Four sections, `[1/6]` through `[4/6]`, including `PASS: missing falls back; an empty hit stays empty` and `PASS: the compiled template followed the active catalog`; exit code 0 | Missing or mismatched toolchain; neither a reachable registry nor a local cache on the first dependency resolution; any `PASS` line missing |
+| ② Independent consumer | MoonBit toolchain; the registry route needs mooncakes.io or a local cache, the local route needs a checkout of this repository | See the two routes below | `Open` and `true`; on the local route `moon tree` prints `LP-XXX/moonmo -> LP-XXX/moonmo@0.1.1 (local …)` | `moon add` cannot resolve the version; a wrong `moon.work` member path (reports `Failed to find moon.mod`); the consuming `moon.pkg` does not import `LP-XXX/moonmo` |
+| ③ Maintainer regression | MoonBit; Node.js 24 (js target); Python 3.13 (live differential, degrades to `SKIP` when absent); GNU msgfmt (interoperability and GNU differential smoke) | `bash scripts/verify_all.sh` or `.\scripts\verify_all.ps1` | The last line starts with `SUMMARY: 6/6 steps PASS` | Any `moon` command exits non-zero; the native and wasm-gc query output files differ; Python is available and the live differential is non-zero |
+
+### Independent consumer setup
+
+Registry route, starting from an empty project:
+
+```sh
+moon new myapp && cd myapp
+moon add LP-XXX/moonmo          # resolves LP-XXX/moonmo@0.1.1
+```
+
+Local route, to consume an unpublished checkout: list the checkout as a `moon.work` member of the consumer. When the module is also a workspace member, the `@version` in `moon.mod` is ignored and the local source is used:
+
+```text
+members = ["./myapp", "../moongettext", "../moongettext/fs"]
+```
+
+Either route then needs only an import in the consuming package, and a program:
+
+```moonbit
+// myapp/moon.pkg
+import {
+  "LP-XXX/moonmo",
+}
+pkgtype(kind: "executable")
+```
+
+```moonbit
+// myapp/main.mbt
+fn main {
+  let cat = @moonmo.Catalog::empty()
+  println(cat.gettext("Open"))             // missing -> source-text fallback
+  println(cat.try_gettext("Open") is None) // missing -> None
+}
+```
+
+```text
+Open
+true
+```
+
+**Distribution boundary**: the root module's archive is defined by the `.moonignore` at the repository root. It admits the root package sources, `mo/`, `plural/`, `docs/`, the READMEs, CONTRIBUTING, SPEC, CHANGELOG and the licence and third-party notices; `fs` and `adapters/moonpug` are separate modules that are not published on their own to the registry, so they can only be brought in from a checkout as workspace members, and they are not inside the root archive; nor are `examples/`, `fixtures/`, `bench/` or `scripts/`. Check it with `moon package --list`, which lists exactly the files that would go into the archive.
+
+### Maintainer regression
+
+`scripts/verify_all.sh` (or `.ps1`) runs the demo program, generates a full query output with native and another with wasm-gc and compares them byte for byte, then runs the native, wasm and wasm-gc suites, and finally runs the live differential when Python 3 is available. It does not cover the js target, which needs `moon test --target js` (Node.js 24) on its own. The individual commands:
+
+```bash
+moon test --target native
+moon test --target wasm
+moon test --target wasm-gc
+moon test --target js        # needs Node.js 24
+moon check --deny-warn       # each target can take --target as well
+moon fmt --check
+```
 
 ## Features
 
@@ -16,8 +86,8 @@ Published as `LP-XXX/moonmo 0.1.1` on [mooncakes](https://mooncakes.io/docs/LP-X
 - A self-contained `Plural-Forms` lexer, parser, and evaluator — nothing is delegated to the host language;
 - Strict load-time validation (offsets, ordering, charset, plural slots, …) with specific error types instead of silent acceptance;
 - Accepts UTF-8 catalogs, or pure 7-bit ASCII when no charset is declared;
-- Zero-dependency core; separate packages provide file loading (`fs`) and a moonpug template-engine adapter;
-- The same test suite passes on native, wasm, wasm-gc, and js.
+- Zero-dependency core; separate modules provide file loading (`LP-XXX/moonmo/fs`) and a moonpug template-engine adapter (`LP-XXX/moonmo/adapters/moonpug`);
+- The same 143 tests pass on native, wasm, wasm-gc and js (js needs Node.js 24);
 
 ## Installation
 
@@ -44,7 +114,7 @@ fn menu_label(bytes : Bytes) -> String raise @moonmo.GettextError {
 }
 ```
 
-When the runtime can read files, `load_catalog_from_file(path)` from `LP-XXX/moonmo/fs` does the same job. For a quick look, run `moon run --target wasm-gc examples/demo`.
+When the runtime can read files, `load_catalog_from_file(path)` in the `fs` module does the same job. Note that `fs` and `adapters/moonpug` are separate modules that are not published on their own to the registry, so they can only be brought in from a checkout, using the local route under “Independent consumer setup” above. For a quick look, run `moon run --target wasm-gc examples/demo`, the “shortest judge demo” above.
 
 ## Example programs
 
@@ -70,7 +140,16 @@ moon run --target native examples/lookup -- fixtures/mo/fr_le.mo Open --context 
 | `mo.parse_mo` / `plural.parse_expr` / `PluralRule::parse` | Inspect an MO layout, parse an expression, or parse a full plural declaration on their own |
 | `make_translator` / `make_switchable_translator` | Connect a fixed or switchable catalog reference to moonpug's `translate` callback |
 
-See the [tutorial](docs/tutorial.md) and the [API reference](docs/api.md) for more.
+The two lookup families treat "missing" and "explicitly empty" differently. Step 2 of `examples/demo` prints exactly this contrast:
+
+```text
+  Untranslated -> None -> Untranslated
+  blank -> Some("") -> ""
+```
+
+`try_gettext` returns `None` for a missing entry and `Some("")` for an explicitly empty translation; the convenience `gettext` falls back to the source text when the entry is missing and returns the empty string when the translation is empty. The same distinction applies to `try_pgettext` and to `try_ngettext_checked` / `try_npgettext_checked`.
+
+See the [tutorial](docs/tutorial.md) and the [API reference](docs/api.md) for the fields, the error taxonomy and the adapters.
 
 ## Architecture
 
@@ -95,12 +174,24 @@ moon check --deny-warn
 moon fmt --check
 ```
 
-Results (2026-12-03, commit `2079f86`):
+Results (re-measured 2026-12-09 in a clean working tree at `01363d4`, the baseline of this documentation update):
 
-- 109/109 tests pass on each of the four targets; the five public JS packages pass 78/78 under Node 24;
-- Interoperability matrix: with GNU msgfmt and `YanFangNie/moongettext` 0.1.1 as the two producers, six parties cross-check 190/190 entries identically; 7 real MO catalogs from Sphinx, Spyder, and Django match Python on all 76 queries;
-- Live differential testing: 17,646 lines of output checked per target, zero differences against the Python baseline;
-- Mutation testing: a fixed seed generated 3,000 random catalogs and 382,720 mutants; three targets agree throughout, with zero panics.
+| Target | Tests | Of which the five public packages | Query output |
+| --- | --- | --- | --- |
+| native | 143/143 | 114 | 17,646 rows |
+| wasm | 143/143 | 114 | 17,646 rows |
+| wasm-gc | 143/143 | 114 | 17,646 rows |
+| js (Node.js 24) | 143/143 | 114 | 17,646 rows |
+
+How to read the counts: 143 is every test in the whole workspace, split by package into the root package 27, `mo` 23, `plural` 55, `fs` 2, `adapters/moonpug` 7, `fixtures` 24, `fs/oracle` 1 and `examples` 4. The 114 counts only the five public packages (the first five numbers), which is the figure to compare with when someone quotes a "public package" pass count — so the workspace total 143 and the public-package number 114 are not the same number; they differ by `fixtures`, `fs/oracle` and `examples`, none of which ships in the archive. All four targets report identical counts; no test runs on only one backend.
+
+The query-output column comes from `moon run --target native fs/oracle -- fixtures <out.json>`; the native and wasm-gc files are byte-identical (1,751,652 bytes), measured here. The wasm and js row counts come from the full gate record on the same baseline.
+
+The gate on the same baseline also checked:
+
+- Interoperability matrix: with GNU msgfmt and `YanFangNie/moongettext` 0.1.1 as the two producers, six parties cross-check 190/190 entries identically;
+- Upstream real catalogs: 7 MO files from Sphinx, Spyder and Django, 76 queries, zero differences from Python;
+- Mutation testing: a fixed seed generated 3,000 random catalogs and 382,720 mutants (96,000 + 286,720); three targets agree throughout, with zero panics.
 
 Details: [differential method and summary](docs/oracle-diff.md), [interoperability record](interop/README.md), [evidence index](docs/evidence-index.md).
 
@@ -122,7 +213,7 @@ To check your own catalog, run `python scripts/verify_external_mo.py --mo /path/
 
 ## Contest and judging
 
-This project is an entry in the December 2026 season of the MoonBit Hackathon. A one-page judging summary, the verification script, and all evidence (commit SHAs, CI runs, raw benchmark data, outreach records) are collected in the [evidence index](docs/evidence-index.md). One command runs the six-step verification:
+This project is an entry in the December 2026 season of the MoonBit Hackathon. The shortest judge demo is `moon run --target wasm-gc examples/demo`, which needs neither Python, GNU gettext nor Node. A one-page judging summary, the verification script, and all evidence (commit SHAs, CI runs, raw benchmark data, outreach records) are collected in the [evidence index](docs/evidence-index.md). The maintainer's one command runs the six-step verification; counting the live differential as PASS needs Python 3.13 and GNU msgfmt:
 
 ```powershell
 .\scripts\verify_all.ps1   # Windows

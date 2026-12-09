@@ -7,7 +7,77 @@
 
 `moonmo` 是一个用纯 MoonBit 编写的 GNU gettext `.mo` **运行时**：加载编译好的 MO 目录，查询普通、上下文和复数译文。它只做运行时，不做 PO 解析和编译工具链。本项目为独立实现，依据 GNU gettext 的公开格式规范与可观察行为编写；同生态的 `YanFangNie/moongettext` 是包含 PO 工具链的完整工具包，两者定位不同，下文的互操作与性能数据均与它实测对照得出。
 
-已发布：`LP-XXX/moonmo 0.1.1`（[mooncakes](https://mooncakes.io/docs/LP-XXX/moonmo)），空目录 `moon add` 消费验证通过。
+已发布：`LP-XXX/moonmo 0.1.1`（[mooncakes](https://mooncakes.io/docs/LP-XXX/moonmo)）。在空项目里 `moon add LP-XXX/moonmo` 解析到 0.1.1，用该版本编译并运行调用程序通过。
+
+## 范围与不做的事
+
+做：解析 GNU MO revision 0.0（大端、小端），加载期严格校验，普通、上下文与复数查询及源文回退，`try_*` 区分「未收录」与「显式空译文」，独立实现的 `Plural-Forms` 词法、语法与求值，另有两个可选适配包（文件加载、moonpug 回调）。核心只接受 `Bytes`，不读文件、不看环境变量。
+
+不做：不解析 PO，不替代 GNU msgfmt 或任何 PO→MO 编译器；不支持 MO 以外的格式（JSON、XLIFF 等）；不内置 ICU/CLDR 复数表——复数语义只来自目录头部的 `Plural-Forms`；不做语言协商、locale 路径约定或翻译内容管理，这些属于调用方与 `fs` 包；没有浏览器或前端运行时承诺——本项目只在 MoonBit 的 native、wasm、wasm-gc 与 Node.js 24 的 js 后端上验证，Wasm 产物由 moonrun 或宿主加载，未在浏览器中验证。
+
+## 三种运行入口
+
+三条入口互不依赖。依赖列是跑通该入口的必须条件；预期输出只列标准输出；失败条件指应当停下排查的情形。
+
+| 入口 | 依赖与平台 | 命令 | 预期输出 | 失败条件 |
+| --- | --- | --- | --- | --- |
+| ① 评委最短演示 | MoonBit 工具链（本文实测 `moon 0.1.20261126`）；不需要 Python、GNU gettext 或 Node；能跑 native 或 wasm-gc 的平台均可 | `moon run --target wasm-gc examples/demo` | `[1/6]` 至 `[4/6]` 四段，其中含 `PASS: missing falls back; an empty hit stays empty` 与 `PASS: the compiled template followed the active catalog`；退出码 0 | 工具链缺失或版本不符；首次解析依赖时既无注册表也无本地缓存；任一 `PASS` 行缺失 |
+| ② 独立消费者接入 | MoonBit 工具链；注册表路线需要 mooncakes.io 可达或本机已有缓存，本地路线需要本仓库检出 | 见下一节的两条路线 | `Open` 与 `true`；本地路线的 `moon tree` 显示 `LP-XXX/moonmo -> LP-XXX/moonmo@0.1.1 (local …)` | `moon add` 解析不到版本；`moon.work` 成员路径写错（报 `Failed to find moon.mod`）；`moon.pkg` 未声明 `LP-XXX/moonmo` 导入 |
+| ③ 维护者完整回归 | MoonBit；Node.js 24（js 目标）；Python 3.13（实时差分，缺失时降级为 `SKIP` 并明示）；GNU msgfmt（互操作与 GNU 差分冒烟） | `bash scripts/verify_all.sh` 或 `.\scripts\verify_all.ps1` | 最后一行以 `SUMMARY: 6/6 steps PASS` 开头 | 任一 `moon` 命令退出码非零；native 与 wasm-gc 的查询输出文件不一致；Python 可用但实时差分非零 |
+
+### 独立消费者接入
+
+注册表路线，从空项目开始：
+
+```sh
+moon new myapp && cd myapp
+moon add LP-XXX/moonmo          # 解析到 LP-XXX/moonmo@0.1.1
+```
+
+本地路线消费未发布的检出：把检出目录写进消费者的 `moon.work`。模块同时是工作区成员时，`moon.mod` 里写的 `@版本` 会被忽略，按本地源码解析：
+
+```text
+members = ["./myapp", "../moongettext", "../moongettext/fs"]
+```
+
+两条路线之后都只需在消费者包里声明导入，再编译运行：
+
+```moonbit
+// myapp/moon.pkg
+import {
+  "LP-XXX/moonmo",
+}
+pkgtype(kind: "executable")
+```
+
+```moonbit
+// myapp/main.mbt
+fn main {
+  let cat = @moonmo.Catalog::empty()
+  println(cat.gettext("Open"))             // 缺失 -> 回退源文
+  println(cat.try_gettext("Open") is None) // 缺失 -> None
+}
+```
+
+```text
+Open
+true
+```
+
+**分发边界**：根模块的归档只由根目录 `.moonignore` 决定，放行根包源码、`mo/`、`plural/`、`docs/`、README、CONTRIBUTING、SPEC、CHANGELOG、许可证与第三方来源核查；`fs` 和 `adapters/moonpug` 各自是独立模块，未单独发布到注册表，只能从检出按工作区成员引入，根包归档里没有它们；`examples/`、`fixtures/`、`bench/`、`scripts/` 同样不进归档。核对办法是 `moon package --list`，它只列出将被写入归档的文件。
+
+### 维护者完整回归
+
+`scripts/verify_all.sh`（或 `.ps1`）依次运行演示程序、用 native 与 wasm-gc 各生成一份完整查询输出并逐字节比较、再跑 native、wasm、wasm-gc 三套测试，最后在 Python 3 可用时运行实时差分。它不覆盖 js 目标，js 需要另跑 `moon test --target js`（Node.js 24）。逐项命令：
+
+```bash
+moon test --target native
+moon test --target wasm
+moon test --target wasm-gc
+moon test --target js        # 需要 Node.js 24
+moon check --deny-warn       # 四个目标也可分别加 --target
+moon fmt --check
+```
 
 ## 主要功能
 
@@ -16,8 +86,8 @@
 - 独立实现的 `Plural-Forms` 词法、语法与求值，不外包给宿主语言；
 - 加载期严格校验（偏移、排序、字符集、复数槽位等），出错给出具体错误类型，不静默吞掉；
 - 只接受 UTF-8，或未声明编码的纯 7-bit ASCII 目录；
-- 核心包零依赖；另提供文件加载包 `fs` 与模板引擎 moonpug 的适配包；
-- native、wasm、wasm-gc、js 四个后端均通过同一套测试。
+- 核心包零依赖；另提供文件加载包 `LP-XXX/moonmo/fs` 与模板引擎 moonpug 的适配包 `LP-XXX/moonmo/adapters/moonpug`，两者都是独立模块；
+- native、wasm、wasm-gc、js 四个后端均通过同一套 143 项测试（js 需 Node.js 24）；
 
 ## 安装
 
@@ -44,7 +114,7 @@ fn menu_label(bytes : Bytes) -> String raise @moonmo.GettextError {
 }
 ```
 
-运行环境能读文件时，也可用 `LP-XXX/moonmo/fs` 的 `load_catalog_from_file(path)`。只看演示可运行 `moon run --target wasm-gc examples/demo`。
+运行环境能读文件时，也可用 `fs` 模块的 `load_catalog_from_file(path)`。注意 `fs` 与 `adapters/moonpug` 是独立模块、未单独发布到注册表，只能在检出里按上文「独立消费者接入」的本地路线引入。只想先看效果，运行 `moon run --target wasm-gc examples/demo`，即上文「评委最短演示」。
 
 ## 示例程序
 
@@ -70,7 +140,16 @@ moon run --target native examples/lookup -- fixtures/mo/fr_le.mo Open --context 
 | `mo.parse_mo` / `plural.parse_expr` / `PluralRule::parse` | 单独检查 MO 布局、解析表达式或解析整条复数声明 |
 | `make_translator` / `make_switchable_translator` | 将固定目录或可切换的目录引用接到 moonpug 的 `translate` 回调 |
 
-更完整的说明见[入门教程](docs/tutorial.md)与 [API 参考](docs/api.md)。
+两类查询对「未收录」与「显式空译文」的处理不同。`examples/demo` 第 2 步输出的就是这组对照：
+
+```text
+  Untranslated -> None -> Untranslated
+  blank -> Some("") -> ""
+```
+
+`try_gettext` 对未收录返回 `None`，对显式空译文返回 `Some("")`；便捷接口 `gettext` 在未收录时回退源文，命中显式空译文时返回空串。同样的区分适用于 `try_pgettext` 与 `try_ngettext_checked` / `try_npgettext_checked`。
+
+更完整的字段、错误分类与适配包说明见[入门教程](docs/tutorial.md)与 [API 参考](docs/api.md)。
 
 ## 架构
 
@@ -95,12 +174,24 @@ moon check --deny-warn
 moon fmt --check
 ```
 
-结果（2026-12-03，提交 `2079f86`）：
+结果（2026-12-09，在 `01363d4` 的干净工作区复测；该提交是本轮文档更新的基线）：
 
-- 四个目标各 109/109 项通过；JS 五个公共包在 Node 24 下 78/78；
-- 互操作矩阵：以 GNU msgfmt 与 `YanFangNie/moongettext` 0.1.1 为两个生产者，六方互验 190/190 一致；另取 Sphinx、Spyder、Django 的 7 份真实 MO 目录，76 条查询与 Python 零差异；
-- 实时差分：每个目标核对 17,646 行输出，与 Python 基准零差异；
-- 变异测试：固定种子生成 3,000 个随机目录与 382,720 个变异体，三目标结果一致、零 panic。
+| 目标 | 测试 | 其中五个公共包 | 查询输出 |
+| --- | --- | --- | --- |
+| native | 143/143 | 114 | 17,646 行 |
+| wasm | 143/143 | 114 | 17,646 行 |
+| wasm-gc | 143/143 | 114 | 17,646 行 |
+| js（Node.js 24） | 143/143 | 114 | 17,646 行 |
+
+统计口径：143 是整个工作区的全部测试，按包分为根包 27、`mo` 23、`plural` 55、`fs` 2、`adapters/moonpug` 7、`fixtures` 24、`fs/oracle` 1、`examples` 4。114 只数五个公共包（前五项之和），与外部引用「公共包通过数」时的口径一致——所以工作区总数 143 和公共包数 114 不是同一个数字，差在 `fixtures`、`fs/oracle` 与 `examples` 这些不进归档的包。四个目标的数量完全相同，没有只在某个后端运行的测试。
+
+查询输出一列用 `moon run --target native fs/oracle -- fixtures <out.json>` 得到；native 与 wasm-gc 两份文件逐字节相同（1,751,652 字节），本轮实测；wasm 与 js 的行数取自同一基线的完整门禁记录。
+
+同一基线的门禁还核对了以下项目：
+
+- 互操作矩阵：以 GNU msgfmt 与 `YanFangNie/moongettext` 0.1.1 为两个生产者，六方互验 190/190 一致；
+- 上游真实目录：Sphinx、Spyder、Django 的 7 份 MO，76 条查询与 Python 零差异；
+- 变异测试：固定种子生成 3,000 个随机目录与 382,720 个变异体（96,000 + 286,720），三目标结果一致、零 panic。
 
 细节见[差分方法与摘要](docs/oracle-diff.md)、[互操作记录](interop/README.md)与[证据索引](docs/evidence-index.md)。
 
@@ -122,7 +213,7 @@ GNU msgfmt 编译原创 PO 时，空的未翻译项会从 MO 中消失。若 MO 
 
 ## 参赛与评审
 
-本项目是 MoonBit 黑客松 2026 年 12 月赛季参赛项目。一页评审摘要、验收脚本与全部证据（提交 SHA、CI、基准原始数据、外部邀约记录）汇总在[证据索引](docs/evidence-index.md)；一条命令跑完六步验收：
+本项目是 MoonBit 黑客松 2026 年 12 月赛季参赛项目。评委最短演示就是 `moon run --target wasm-gc examples/demo`，不依赖 Python、GNU gettext 或 Node。一页评审摘要、验收脚本与全部证据（提交 SHA、CI、基准原始数据、外部邀约记录）汇总在[证据索引](docs/evidence-index.md)。维护者一条命令跑完六步验收，实时差分要算作 PASS 需要 Python 3.13 与 GNU msgfmt：
 
 ```powershell
 .\scripts\verify_all.ps1   # Windows
