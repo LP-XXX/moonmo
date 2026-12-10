@@ -22,8 +22,8 @@
 | 入口 | 依赖与平台 | 命令 | 预期输出 | 失败条件 |
 | --- | --- | --- | --- | --- |
 | ① 评委最短演示 | MoonBit 工具链（本文实测 `moon 0.1.20261126`）；不需要 Python、GNU gettext 或 Node；能跑 native 或 wasm-gc 的平台均可 | `moon run --target wasm-gc examples/demo` | `[1/6]` 至 `[4/6]` 四段，其中含 `PASS: missing falls back; an empty hit stays empty` 与 `PASS: the compiled template followed the active catalog`；退出码 0 | 工具链缺失或版本不符；首次解析依赖时既无注册表也无本地缓存；任一 `PASS` 行缺失 |
-| ② 独立消费者接入 | MoonBit 工具链；注册表路线需要 mooncakes.io 可达或本机已有缓存，本地路线需要本仓库检出 | 见下一节的两条路线 | `Open` 与 `true`；本地路线的 `moon tree` 显示 `LP-XXX/moonmo -> LP-XXX/moonmo@0.1.1 (local …)` | `moon add` 解析不到版本；`moon.work` 成员路径写错（报 `Failed to find moon.mod`）；`moon.pkg` 未声明 `LP-XXX/moonmo` 导入 |
-| ③ 维护者完整回归 | MoonBit；Node.js 24（js 目标）；Python 3.13（实时差分，缺失时降级为 `SKIP` 并明示）；GNU msgfmt（互操作与 GNU 差分冒烟） | `bash scripts/verify_all.sh` 或 `.\scripts\verify_all.ps1` | 最后一行以 `SUMMARY: 6/6 steps PASS` 开头 | 任一 `moon` 命令退出码非零；native 与 wasm-gc 的查询输出文件不一致；Python 可用但实时差分非零 |
+| ② 独立消费者接入 | MoonBit 工具链；注册表路线需要 mooncakes.io 可达或本机已有缓存，本地路线需要本仓库检出 | 见下一节的两条路线 | `Open` 与 `true`；本地路线的 `moon tree` 要在消费者成员目录内执行（`cd myapp && moon tree` 或 `moon -C myapp tree`），输出 `LP-XXX/moonmo -> LP-XXX/moonmo@0.1.1 (local …)` | `moon add` 解析不到版本；`moon.work` 成员路径写错（报 `failed to resolve workspace member` 或 `Failed to find moon.mod`）；`moon.mod` 未声明带版本的模块导入（报 `containing module is not imported`）；`moon.pkg` 未声明 `LP-XXX/moonmo` 导入 |
+| ③ 维护者快速回归 | MoonBit 工具链；`scripts/oracle_diff.py` 只需 Python 3（缺失时该步降级为 `SKIP` 并明示），不需要 GNU msgfmt；脚本只跑 native、wasm、wasm-gc 三个目标，不含 js、互操作矩阵与 GNU 差分冒烟（完整命令见下文「维护者完整回归」） | `bash scripts/verify_all.sh` 或 `.\scripts\verify_all.ps1` | 最后一行以 `SUMMARY: 6/6 steps PASS` 开头 | 任一 `moon` 命令退出码非零；native 与 wasm-gc 的查询输出文件不一致；Python 可用但实时差分非零 |
 
 ### 独立消费者接入
 
@@ -34,13 +34,23 @@ moon new myapp && cd myapp
 moon add LP-XXX/moonmo          # 解析到 LP-XXX/moonmo@0.1.1
 ```
 
-本地路线消费未发布的检出：把检出目录写进消费者的 `moon.work`。模块同时是工作区成员时，`moon.mod` 里写的 `@版本` 会被忽略，按本地源码解析：
+本地路线消费未发布的检出：把检出目录写进消费者的 `moon.work`（`members` 里的路径相对 `moon.work` 文件本身，消费者不放在检出旁边时按实际层级改写）。模块同时是工作区成员时，按本地源码解析（版本号本身不影响结果，但主版本号仍须合规，见下文）：
 
 ```text
 members = ["./myapp", "../moongettext", "../moongettext/fs"]
 ```
 
-两条路线之后都只需在消费者包里声明导入，再编译运行：
+两条路线都要写两层导入，缺一层就编译不过：`moon.mod` 的模块导入，加上消费者包的 `moon.pkg` 包导入（只写后者会报 `Import LP-XXX/moonmo/... exists in global environment, but its containing module is not imported by ...`）。注册表路线的 `moon add` 会替你写好 `moon.mod`；本地路线要自己写，`import` 只接受带版本的写法（`moon.mod only supports versioned registry dependencies in import`），版本本身在成员解析下不影响结果（写 `0.2.0` 也跑得通），但主版本号仍要合规：写 `9.9.9` 会被拒绝（`requires a /v9 suffix`）。
+
+```text
+// myapp/moon.mod
+import {
+  "LP-XXX/moonmo@0.1.1",
+  "LP-XXX/moonmo/fs@0.1.1",   // 只有要用文件适配器时才需要这一行
+}
+```
+
+再编译运行：
 
 ```moonbit
 // myapp/moon.pkg
@@ -64,19 +74,29 @@ Open
 true
 ```
 
+注册表路线拿不到 `fs`：它和 `adapters/moonpug` 一样没有单独发布，`moon add LP-XXX/moonmo/fs` 报 `Module LP-XXX/moonmo/fs not found in registry`。根包只接受 `Bytes`，所以注册表路线要让真实目录跑起来，得把 `.mo` 字节嵌进程序（`Catalog::from_bytes`）或用你自己的文件读取 API 读成 `Bytes`；上面那个程序用 `Catalog::empty()`，只演示源文回退。
+
 **分发边界**：根模块的归档只由根目录 `.moonignore` 决定，放行根包源码、`mo/`、`plural/`、`docs/`、README、CONTRIBUTING、SPEC、CHANGELOG、许可证与第三方来源核查；`fs` 和 `adapters/moonpug` 各自是独立模块，未单独发布到注册表，只能从检出按工作区成员引入，根包归档里没有它们；`examples/`、`fixtures/`、`bench/`、`scripts/` 同样不进归档。核对办法是 `moon package --list`，它只列出将被写入归档的文件。
 
 ### 维护者完整回归
 
-`scripts/verify_all.sh`（或 `.ps1`）依次运行演示程序、用 native 与 wasm-gc 各生成一份完整查询输出并逐字节比较、再跑 native、wasm、wasm-gc 三套测试，最后在 Python 3 可用时运行实时差分。它不覆盖 js 目标，js 需要另跑 `moon test --target js`（Node.js 24）。逐项命令：
+`scripts/verify_all.sh`（或 `.ps1`）是三目标的快速六步回归入口：依次运行演示程序、用 native 与 wasm-gc 各生成一份完整查询输出并逐字节比较、再跑 native、wasm、wasm-gc 三套测试，最后在 Python 3 可用时运行 `scripts/oracle_diff.py --check` 实时差分（脚本本身不调用 `msgfmt`）。它不覆盖 js 目标、互操作矩阵与 GNU 差分冒烟，不能替代维护者完整回归。逐项命令：
 
 ```bash
 moon test --target native
 moon test --target wasm
 moon test --target wasm-gc
-moon test --target js        # 需要 Node.js 24
 moon check --deny-warn       # 四个目标也可分别加 --target
 moon fmt --check
+```
+
+完整维护者回归在快速回归之上还要跑 js 目标、互操作矩阵与 GNU 差分冒烟，另需 Node.js 24 与 GNU msgfmt：
+
+```bash
+moon test --target js                 # 需要 Node.js 24
+python -B interop/verify_interop.py   # 互操作矩阵
+python -B scripts/gnu_diff_smoke.py   # GNU 差分冒烟，需要 GNU msgfmt
+python -B bench/audit.py              # 文档相对链接与断言一致性审计
 ```
 
 ## 主要功能
@@ -147,7 +167,7 @@ moon run --target native examples/lookup -- fixtures/mo/fr_le.mo Open --context 
   blank -> Some("") -> ""
 ```
 
-`try_gettext` 对未收录返回 `None`，对显式空译文返回 `Some("")`；便捷接口 `gettext` 在未收录时回退源文，命中显式空译文时返回空串。同样的区分适用于 `try_pgettext` 与 `try_ngettext_checked` / `try_npgettext_checked`。
+`try_gettext` 对未收录返回 `None`，对显式空译文返回 `Some("")`；便捷接口 `gettext` 在未收录时回退源文，命中显式空译文时返回空串。同样的区分适用于 `try_pgettext` 与 `try_ngettext_checked` / `try_npgettext_checked`。上面的 `Some("")` 是 Debug 形式；用默认 `println`（`Show`）打印同一个值会得到 `Some()`，要带引号就写 `\{Repr(x)}`。
 
 更完整的字段、错误分类与适配包说明见[入门教程](docs/tutorial.md)与 [API 参考](docs/api.md)。
 
@@ -213,7 +233,7 @@ GNU msgfmt 编译原创 PO 时，空的未翻译项会从 MO 中消失。若 MO 
 
 ## 参赛与评审
 
-本项目是 MoonBit 黑客松 2026 年 12 月赛季参赛项目。评委最短演示就是 `moon run --target wasm-gc examples/demo`，不依赖 Python、GNU gettext 或 Node。一页评审摘要、验收脚本与全部证据（提交 SHA、CI、基准原始数据、外部邀约记录）汇总在[证据索引](docs/evidence-index.md)。维护者一条命令跑完六步验收，实时差分要算作 PASS 需要 Python 3.13 与 GNU msgfmt：
+本项目是 MoonBit 黑客松 2026 年 12 月赛季参赛项目。评委最短演示就是 `moon run --target wasm-gc examples/demo`，不依赖 Python、GNU gettext 或 Node。一页评审摘要、验收脚本与全部证据（提交 SHA、CI、基准原始数据、外部邀约记录）汇总在[证据索引](docs/evidence-index.md)。维护者一条命令跑完六步验收，实时差分要算作 PASS 需要 Python 3.13（互操作矩阵与 GNU 差分冒烟另需 GNU msgfmt）：
 
 ```powershell
 .\scripts\verify_all.ps1   # Windows

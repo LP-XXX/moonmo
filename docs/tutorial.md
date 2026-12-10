@@ -127,6 +127,6 @@ Archive
 上面五步只用到一个目录。接下来按目的选入口：
 
 - 只想看效果：`moon run --target wasm-gc examples/demo`，即 README 里的「评委最短演示」；
-- 要在自己的项目里消费：注册表路线 `moon add LP-XXX/moonmo`，本地路线把检出写进消费者的 `moon.work`，见 README 的「独立消费者接入」与[是否发布的边界说明](api.md)；
+- 要在自己的项目里消费：注册表路线 `moon add LP-XXX/moonmo`，本地路线把检出写进消费者的 `moon.work`，见 README 的「独立消费者接入」与[是否发布的边界说明](api.md)；本地路线的消费者仍要在自己的 `moon.mod` 里用带版本的 `import` 声明 `LP-XXX/moonmo`（要用文件适配器就再加 `LP-XXX/moonmo/fs`），版本按工作区成员解析；
 - 要跑完整回归：`bash scripts/verify_all.sh`（或 `.ps1`），见 README 的「维护者完整回归」；
 - 字段、错误分类与两个适配包见 [API 参考](api.md)。

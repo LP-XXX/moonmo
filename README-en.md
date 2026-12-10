@@ -22,8 +22,8 @@ The three entry points are independent. The requirements column lists what that 
 | Entry | Requirements and platform | Command | Expected output | Failure conditions |
 | --- | --- | --- | --- | --- |
 | ① Shortest judge demo | MoonBit toolchain (measured here with `moon 0.1.20261126`); no Python, GNU gettext or Node needed; any platform that runs native or wasm-gc | `moon run --target wasm-gc examples/demo` | Four sections, `[1/6]` through `[4/6]`, including `PASS: missing falls back; an empty hit stays empty` and `PASS: the compiled template followed the active catalog`; exit code 0 | Missing or mismatched toolchain; neither a reachable registry nor a local cache on the first dependency resolution; any `PASS` line missing |
-| ② Independent consumer | MoonBit toolchain; the registry route needs mooncakes.io or a local cache, the local route needs a checkout of this repository | See the two routes below | `Open` and `true`; on the local route `moon tree` prints `LP-XXX/moonmo -> LP-XXX/moonmo@0.1.1 (local …)` | `moon add` cannot resolve the version; a wrong `moon.work` member path (reports `Failed to find moon.mod`); the consuming `moon.pkg` does not import `LP-XXX/moonmo` |
-| ③ Maintainer regression | MoonBit; Node.js 24 (js target); Python 3.13 (live differential, degrades to `SKIP` when absent); GNU msgfmt (interoperability and GNU differential smoke) | `bash scripts/verify_all.sh` or `.\scripts\verify_all.ps1` | The last line starts with `SUMMARY: 6/6 steps PASS` | Any `moon` command exits non-zero; the native and wasm-gc query output files differ; Python is available and the live differential is non-zero |
+| ② Independent consumer | MoonBit toolchain; the registry route needs mooncakes.io or a local cache, the local route needs a checkout of this repository | See the two routes below | `Open` and `true`; on the local route run `moon tree` inside the consumer member directory (`cd myapp && moon tree` or `moon -C myapp tree`), which prints `LP-XXX/moonmo -> LP-XXX/moonmo@0.1.1 (local …)` | `moon add` cannot resolve the version; a wrong `moon.work` member path (reports `failed to resolve workspace member` or `Failed to find moon.mod`); `moon.mod` does not import the module with a version (reports `containing module is not imported`); the consuming `moon.pkg` does not import `LP-XXX/moonmo` |
+| ③ Maintainer quick regression | MoonBit toolchain; `scripts/oracle_diff.py` needs only Python 3 (that step degrades to `SKIP` when absent) and no GNU msgfmt; the script runs the native, wasm and wasm-gc targets only, with no js target, interoperability matrix or GNU differential smoke (the full command set is under "Maintainer regression" below) | `bash scripts/verify_all.sh` or `.\scripts\verify_all.ps1` | The last line starts with `SUMMARY: 6/6 steps PASS` | Any `moon` command exits non-zero; the native and wasm-gc query output files differ; Python is available and the live differential is non-zero |
 
 ### Independent consumer setup
 
@@ -34,13 +34,23 @@ moon new myapp && cd myapp
 moon add LP-XXX/moonmo          # resolves LP-XXX/moonmo@0.1.1
 ```
 
-Local route, to consume an unpublished checkout: list the checkout as a `moon.work` member of the consumer. When the module is also a workspace member, the `@version` in `moon.mod` is ignored and the local source is used:
+Local route, to consume an unpublished checkout: list the checkout as a `moon.work` member of the consumer (the paths in `members` are relative to the `moon.work` file itself, so adjust the depth when the consumer does not sit next to the checkout). When the module is also a workspace member, the local source is used (the version itself does not change resolution, though the major version still has to be legal):
 
 ```text
 members = ["./myapp", "../moongettext", "../moongettext/fs"]
 ```
 
-Either route then needs only an import in the consuming package, and a program:
+Both routes need two layers of imports, and either one missing fails the build: the module import in `moon.mod`, plus the package import in the consumer's `moon.pkg` (with only the latter: `Import LP-XXX/moonmo/... exists in global environment, but its containing module is not imported by ...`). On the registry route `moon add` writes `moon.mod` for you; on the local route you write it yourself, and `import` only accepts the versioned form (`moon.mod only supports versioned registry dependencies in import`). Under member resolution the version itself does not change the result (`0.2.0` works too), but the major version still has to be legal: `9.9.9` is rejected with `requires a /v9 suffix`.
+
+```text
+// myapp/moon.mod
+import {
+  "LP-XXX/moonmo@0.1.1",
+  "LP-XXX/moonmo/fs@0.1.1",   // only needed when you use the file adapter
+}
+```
+
+Then compile and run:
 
 ```moonbit
 // myapp/moon.pkg
@@ -64,19 +74,29 @@ Open
 true
 ```
 
+The registry route cannot reach `fs`: like `adapters/moonpug` it is not published on its own, and `moon add LP-XXX/moonmo/fs` reports `Module LP-XXX/moonmo/fs not found in registry`. The root package takes only `Bytes`, so to run a real catalog on the registry route, embed the `.mo` bytes in the program (`Catalog::from_bytes`) or read them into `Bytes` with your own file API; the program above uses `Catalog::empty()` and only demonstrates source-text fallback.
+
 **Distribution boundary**: the root module's archive is defined by the `.moonignore` at the repository root. It admits the root package sources, `mo/`, `plural/`, `docs/`, the READMEs, CONTRIBUTING, SPEC, CHANGELOG and the licence and third-party notices; `fs` and `adapters/moonpug` are separate modules that are not published on their own to the registry, so they can only be brought in from a checkout as workspace members, and they are not inside the root archive; nor are `examples/`, `fixtures/`, `bench/` or `scripts/`. Check it with `moon package --list`, which lists exactly the files that would go into the archive.
 
 ### Maintainer regression
 
-`scripts/verify_all.sh` (or `.ps1`) runs the demo program, generates a full query output with native and another with wasm-gc and compares them byte for byte, then runs the native, wasm and wasm-gc suites, and finally runs the live differential when Python 3 is available. It does not cover the js target, which needs `moon test --target js` (Node.js 24) on its own. The individual commands:
+`scripts/verify_all.sh` (or `.ps1`) is the three-target quick six-step regression entry: it runs the demo program, generates a full query output with native and another with wasm-gc and compares them byte for byte, then runs the native, wasm and wasm-gc suites, and finally runs the live differential `scripts/oracle_diff.py --check` when Python 3 is available (the script itself never calls `msgfmt`). It does not cover the js target, the interoperability matrix or the GNU differential smoke, so it cannot replace the full maintainer regression. The individual commands:
 
 ```bash
 moon test --target native
 moon test --target wasm
 moon test --target wasm-gc
-moon test --target js        # needs Node.js 24
 moon check --deny-warn       # each target can take --target as well
 moon fmt --check
+```
+
+The full maintainer regression adds the js target, the interoperability matrix and the GNU differential smoke on top of the quick one, and needs Node.js 24 and GNU msgfmt:
+
+```bash
+moon test --target js                 # needs Node.js 24
+python -B interop/verify_interop.py   # interoperability matrix
+python -B scripts/gnu_diff_smoke.py   # GNU differential smoke, needs GNU msgfmt
+python -B bench/audit.py              # relative-link and assertion consistency audit
 ```
 
 ## Features
@@ -147,7 +167,7 @@ The two lookup families treat "missing" and "explicitly empty" differently. Step
   blank -> Some("") -> ""
 ```
 
-`try_gettext` returns `None` for a missing entry and `Some("")` for an explicitly empty translation; the convenience `gettext` falls back to the source text when the entry is missing and returns the empty string when the translation is empty. The same distinction applies to `try_pgettext` and to `try_ngettext_checked` / `try_npgettext_checked`.
+`try_gettext` returns `None` for a missing entry and `Some("")` for an explicitly empty translation; the convenience `gettext` falls back to the source text when the entry is missing and returns the empty string when the translation is empty. The same distinction applies to `try_pgettext` and to `try_ngettext_checked` / `try_npgettext_checked`. The `Some("")` above is the Debug form; printing the same value with the default `println` (`Show`) yields `Some()`, so write `\{Repr(x)}` when you want the quotes.
 
 See the [tutorial](docs/tutorial.md) and the [API reference](docs/api.md) for the fields, the error taxonomy and the adapters.
 
@@ -213,7 +233,7 @@ To check your own catalog, run `python scripts/verify_external_mo.py --mo /path/
 
 ## Contest and judging
 
-This project is an entry in the December 2026 season of the MoonBit Hackathon. The shortest judge demo is `moon run --target wasm-gc examples/demo`, which needs neither Python, GNU gettext nor Node. A one-page judging summary, the verification script, and all evidence (commit SHAs, CI runs, raw benchmark data, outreach records) are collected in the [evidence index](docs/evidence-index.md). The maintainer's one command runs the six-step verification; counting the live differential as PASS needs Python 3.13 and GNU msgfmt:
+This project is an entry in the December 2026 season of the MoonBit Hackathon. The shortest judge demo is `moon run --target wasm-gc examples/demo`, which needs neither Python, GNU gettext nor Node. A one-page judging summary, the verification script, and all evidence (commit SHAs, CI runs, raw benchmark data, outreach records) are collected in the [evidence index](docs/evidence-index.md). The maintainer's one command runs the six-step verification; counting the live differential as PASS needs Python 3.13 (the interoperability matrix and the GNU differential smoke need GNU msgfmt as well):
 
 ```powershell
 .\scripts\verify_all.ps1   # Windows
