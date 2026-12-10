@@ -752,7 +752,16 @@ def execute_case(
     cases_dir.mkdir(parents=True, exist_ok=True)
     dir_for_case = cases_dir / f"{case['id']}{case_id_suffix}"
     dir_for_case.mkdir(parents=True, exist_ok=True)
-    argv = [runner.moon, "run", "--target", target, ".", "--", *case["argv"]]
+    argv = [
+        runner.moon,
+        "run",
+        f"--warn-list={WARNING_EXEMPTION}",
+        "--target",
+        target,
+        ".",
+        "--",
+        *case["argv"],
+    ]
     started = time.time()
     proc = runner.command(
         argv, consumer_dir, f"case-{target}-{case['id']}{case_id_suffix}"
@@ -1075,7 +1084,16 @@ def run_contract_probes(
     )
     for name, argv in invocations:
         proc = runner.command(
-            [runner.moon, "run", "--target", "native", ".", "--", *argv],
+            [
+                runner.moon,
+                "run",
+                f"--warn-list={WARNING_EXEMPTION}",
+                "--target",
+                "native",
+                ".",
+                "--",
+                *argv,
+            ],
             consumer_dir,
             f"probe-invocation-{name}",
             expect_exit=2,
@@ -1363,7 +1381,14 @@ def main(argv=None) -> int:
                 + normalize(check.stderr.decode("utf-8", "backslashreplace")),
             )
         build = runner.command(
-            [runner.moon, "build", "--target", "native", "."],
+            [
+                runner.moon,
+                "build",
+                f"--warn-list={WARNING_EXEMPTION}",
+                "--target",
+                "native",
+                ".",
+            ],
             consumer_dir,
             "consumer-build-native",
         )
@@ -1387,7 +1412,16 @@ def main(argv=None) -> int:
         summary["cases"] = runner.case_records
 
         usage = runner.command(
-            [runner.moon, "run", "--target", "native", ".", "--", "--bogus"],
+            [
+                runner.moon,
+                "run",
+                f"--warn-list={WARNING_EXEMPTION}",
+                "--target",
+                "native",
+                ".",
+                "--",
+                "--bogus",
+            ],
             consumer_dir,
             "consumer-usage-error",
             expect_exit=2,

@@ -53,13 +53,17 @@ What that command does, in order (the implementation is
    resolve to exactly `<tmp>/moonmo-dep`, `<tmp>/moonmo-dep/fs` and
    `<tmp>/moonmo-dep/adapters/moonpug` — never to this checkout — and the
    registry edges must stay registry edges.
-6. Runs `moon fmt --check .` and `moon check --deny-warn
-   --warn-list=-alert_visibility --target native .` scoped to the consumer
-   package, then the fixed invocations described in section 3. Exactly one alert
-   category is exempted: `alert_visibility`, which newer toolchains raise for
-   the pattern match on the core `Malformed` enum in `mo/utf8.mbt` — a
-   dependency this verification cannot change. Every other warning is still
-   escalated to an error, and the probe in step 8 proves it.
+6. Runs `moon fmt --check .`, then every compiling step with the same single
+   alert exemption — `moon check --deny-warn --warn-list=-alert_visibility
+   --target native .`, `moon build --warn-list=-alert_visibility --target native
+   .`, and each `moon run --warn-list=-alert_visibility --target <t> .` — scoped
+   to the consumer package, then the fixed invocations described in section 3.
+   Exempting the alert at *compile* time is what keeps the case `stderr`
+   byte-empty: on toolchains that emit `alert_visibility` for the pattern match
+   on the core `Malformed` enum in `mo/utf8.mbt` (a dependency this verification
+   cannot change), an unflagged `moon run` would write that warning into the
+   captured `stderr` of scenarios 1-3. Every other warning is still escalated to
+   an error under `--deny-warn`, and the probe in step 8 proves it.
 7. Compares every `stdout` byte stream character for character after
    normalising CRLF to LF. `stderr` is checked per case: scenarios 5a and 5b
    must equal one complete fixed diagnostic line (caller path and inner variant
