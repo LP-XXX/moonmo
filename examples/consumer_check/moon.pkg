@@ -1,0 +1,9 @@
+import {
+  "LP-XXX/moonmo",
+  "LP-XXX/moonmo/fs",
+  "LP-XXX/moonmo/adapters/moonpug" @adapter,
+  "moonbitstack/moonpug" @pug,
+  "moonbitlang/core/env",
+}
+
+pkgtype(kind: "executable")

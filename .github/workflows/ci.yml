@@ -47,6 +47,10 @@ jobs:
         if: matrix.target == 'native'
         timeout-minutes: 5
         run: python -B scripts/verify_examples.py --no-msgfmt
+      - name: Verify standalone consumer outside publisher workspace
+        if: matrix.target == 'native'
+        timeout-minutes: 5
+        run: python -B scripts/verify_consumer.py
       - name: Prepare GNU gettext and its locale
         if: matrix.target == 'native'
         timeout-minutes: 3
