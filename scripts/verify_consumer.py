@@ -90,6 +90,13 @@ ENV["PYTHONIOENCODING"] = "utf-8"
 ENV["PYTHONDONTWRITEBYTECODE"] = "1"
 ENV.setdefault("NO_COLOR", "1")
 
+# Newer toolchains raise `alert_visibility` for the pattern match on the core
+# `Malformed` enum in `mo/utf8.mbt`. That dependency cannot be changed here, so
+# this single alert category is switched off for the consumer's `check` call;
+# `--deny-warn` still escalates every other warning and the `deny_warn_probe`
+# contract probe proves it.
+WARNING_EXEMPTION = "-alert_visibility"
+
 
 class Failure(Exception):
     """A verification assertion did not hold."""
@@ -1097,6 +1104,51 @@ def run_contract_probes(
             f"invalid invocation {name!r} lacks a reason or the usage line: "
             f"{stderr_text!r}",
         )
+
+    # The one exempted alert category must not turn into a general pass: with
+    # the same command line, an injected unrelated warning still has to fail.
+    injected = consumer_dir / "deny_warn_probe.mbt"
+    injected.write_text(
+        "///|\nfn deny_warn_probe_value() -> Unit {\n  let unused_value = 1\n}\n",
+        encoding="utf-8",
+        newline="\n",
+    )
+    try:
+        deny_warn = runner.command(
+            [
+                runner.moon,
+                "check",
+                "--deny-warn",
+                f"--warn-list={WARNING_EXEMPTION}",
+                "--target",
+                "native",
+                ".",
+            ],
+            consumer_dir,
+            "probe-deny-warn",
+            expect_exit=1,
+        )
+    finally:
+        injected.unlink(missing_ok=True)
+    deny_text = normalize(deny_warn.stderr.decode("utf-8", "backslashreplace"))
+    results["deny_warn_probe"] = {
+        "injected": "deny_warn_probe.mbt (unused function and variable)",
+        "warn_list": WARNING_EXEMPTION,
+        "actual_exit": deny_warn.returncode,
+        "warnings_escalated": deny_warn.returncode != 0,
+        "mentions_unused_value": "unused_value" in deny_text,
+        "stderr_excerpt": deny_text[:600],
+    }
+    require(
+        deny_warn.returncode != 0,
+        "an unrelated warning passed with --deny-warn; the exemption is too broad",
+    )
+    require(
+        "unused_value" in deny_text,
+        f"the deny-warn probe failed for an unexpected reason: {deny_text!r}",
+    )
+    (probe_dir / "deny-warn-probe.stderr.bin").write_bytes(deny_warn.stderr)
+    (probe_dir / "deny-warn-probe.stdout.bin").write_bytes(deny_warn.stdout)
     (probe_dir / "summary.json").write_text(
         json.dumps(results, indent=2) + "\n", encoding="utf-8"
     )
@@ -1294,6 +1346,7 @@ def main(argv=None) -> int:
                     runner.moon,
                     "check",
                     "--deny-warn",
+                    f"--warn-list={WARNING_EXEMPTION}",
                     "--target",
                     target,
                     ".",
@@ -1305,7 +1358,8 @@ def main(argv=None) -> int:
             (evidence / f"consumer-check-{target}.stderr.txt").write_bytes(check.stderr)
             require(
                 check.returncode == 0,
-                f"moon check --deny-warn --target {target} . failed: "
+                f"moon check --deny-warn --warn-list={WARNING_EXEMPTION} "
+                f"--target {target} . failed: "
                 + normalize(check.stderr.decode("utf-8", "backslashreplace")),
             )
         build = runner.command(

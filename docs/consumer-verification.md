@@ -53,9 +53,13 @@ What that command does, in order (the implementation is
    resolve to exactly `<tmp>/moonmo-dep`, `<tmp>/moonmo-dep/fs` and
    `<tmp>/moonmo-dep/adapters/moonpug` — never to this checkout — and the
    registry edges must stay registry edges.
-6. Runs `moon fmt --check .` and `moon check --deny-warn --target native .`
-   scoped to the consumer package, then the fixed invocations described in
-   section 3.
+6. Runs `moon fmt --check .` and `moon check --deny-warn
+   --warn-list=-alert_visibility --target native .` scoped to the consumer
+   package, then the fixed invocations described in section 3. Exactly one alert
+   category is exempted: `alert_visibility`, which newer toolchains raise for
+   the pattern match on the core `Malformed` enum in `mo/utf8.mbt` — a
+   dependency this verification cannot change. Every other warning is still
+   escalated to an error, and the probe in step 8 proves it.
 7. Compares every `stdout` byte stream character for character after
    normalising CRLF to LF. `stderr` is checked per case: scenarios 5a and 5b
    must equal one complete fixed diagnostic line (caller path and inner variant
@@ -71,7 +75,10 @@ What that command does, in order (the implementation is
    invocation — empty value, repeated option, both modes at once, unknown
    option, trailing option without a value, and an option in the value position
    (`--locale --bogus`, `--file --bogus`, `--file --locale`) — must exit 2 with
-   a reason on `stderr` and nothing on `stdout`.
+   a reason on `stderr` and nothing on `stdout`. It also injects an unrelated
+   `unused_value` warning into the staged package and requires the same
+   `--deny-warn` command line to fail, so the single exempted alert category
+   cannot turn into a general pass.
 9. Re-reads `git status --porcelain` plus a fixed list of ignored paths
    (`interop/.mooncakes`, `examples/consumer_check/_build`,
    `examples/consumer_check/.mooncakes`,
