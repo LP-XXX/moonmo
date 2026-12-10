@@ -90,14 +90,18 @@ moon check --deny-warn       # each target can take --target as well
 moon fmt --check
 ```
 
-The full maintainer regression adds the js target, the interoperability matrix and the GNU differential smoke on top of the quick one, and needs Node.js 24 and GNU msgfmt:
+The full maintainer regression adds the js target, the interoperability matrix, the GNU differential smoke and the six-example verification on top of the quick one, and needs Node.js 24 and GNU msgfmt (the `--no-msgfmt` example check needs neither):
 
 ```bash
 moon test --target js                 # needs Node.js 24
 python -B interop/verify_interop.py   # interoperability matrix
 python -B scripts/gnu_diff_smoke.py   # GNU differential smoke, needs GNU msgfmt
 python -B bench/audit.py              # relative-link and assertion consistency audit
+python -B scripts/verify_examples.py --no-msgfmt       # full-output assertions for the six examples, no msgfmt
+python -B scripts/verify_examples.py --msgfmt msgfmt   # re-run against catalogs regenerated in a temporary directory
 ```
+
+Both `verify_examples.py` commands are documented in [Examples](examples/README.md): the first asserts the complete standard output of every case against the committed catalogs, and the second copies the checkout to a system temporary directory, recompiles the catalogs from their PO sources with `msgfmt` and requires identical runtime output. It writes nothing inside the repository, so `git status --porcelain` is still empty afterwards.
 
 ## Features
 
@@ -138,14 +142,18 @@ When the runtime can read files, `load_catalog_from_file(path)` in the `fs` modu
 
 ## Example programs
 
-The repository ships three trilingual apps and a lookup tool. All translations come from real GNU MO files; regenerate a catalog with `msgfmt` after editing its PO source:
+The repository ships six official library examples — **official library examples, not external third-party adoption** — and every translation comes from a real GNU MO catalog. All six run against the `.mo` files committed to the repository, so GNU `msgfmt` is not needed to run them; it is only needed to recompile a catalog after editing its PO source, or for the regeneration check in the maintainer regression above. Per-example module ownership, assets, target support and the one-shot verification are indexed in [Examples](examples/README.md).
 
 ```sh
+moon run --target wasm-gc examples/demo        # byte orders, context, missing vs empty, four plural systems, moonpug template
+moon run --target wasm-gc examples/wasm        # six plural slots of a big-endian Arabic catalog
 moon run --target wasm-gc examples/todo        # to-do list in English, Chinese, French
 moon run --target wasm-gc examples/scoreboard  # football scoreboard in English, French, Czech
 moon run --target wasm-gc examples/duration    # duration formatting, plural forms follow the count
 moon run --target native examples/lookup -- fixtures/mo/fr_le.mo Open --context menu
 ```
+
+`demo` and `wasm` pass on native, wasm, wasm-gc and the Node.js 24 js backend. `todo`, `scoreboard`, `duration` and `lookup` take command-line arguments, and Node's `process.argv` carries one extra script path that the other backends do not, so they are verified on native, wasm and wasm-gc only.
 
 ## API at a glance
 
@@ -247,7 +255,7 @@ On success the last line starts with `SUMMARY: 6/6 steps PASS`. Minimal migratio
 
 ## Documentation
 
-[Tutorial](docs/tutorial.md) · [API reference](docs/api.md) · [Judging record](docs/submission-check.md) · [Evidence index](docs/evidence-index.md) · [Contributing](CONTRIBUTING.md) · [Frozen spec](SPEC.md)
+[Examples](examples/README.md) · [Tutorial](docs/tutorial.md) · [API reference](docs/api.md) · [Judging record](docs/submission-check.md) · [Evidence index](docs/evidence-index.md) · [Contributing](CONTRIBUTING.md) · [Frozen spec](SPEC.md)
 
 ## Sources
 

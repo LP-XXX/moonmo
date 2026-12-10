@@ -90,14 +90,18 @@ moon check --deny-warn       # 四个目标也可分别加 --target
 moon fmt --check
 ```
 
-完整维护者回归在快速回归之上还要跑 js 目标、互操作矩阵与 GNU 差分冒烟，另需 Node.js 24 与 GNU msgfmt：
+完整维护者回归在快速回归之上还要跑 js 目标、互操作矩阵、GNU 差分冒烟与六示例校验，另需 Node.js 24 与 GNU msgfmt（`verify_examples.py --no-msgfmt` 两者都不需要）：
 
 ```bash
 moon test --target js                 # 需要 Node.js 24
 python -B interop/verify_interop.py   # 互操作矩阵
 python -B scripts/gnu_diff_smoke.py   # GNU 差分冒烟，需要 GNU msgfmt
 python -B bench/audit.py              # 文档相对链接与断言一致性审计
+python -B scripts/verify_examples.py --no-msgfmt       # 六示例全文输出断言，不需要 msgfmt
+python -B scripts/verify_examples.py --msgfmt msgfmt   # 临时目录再生 .mo 后重跑，译义输出须与上一条一致
 ```
+
+`verify_examples.py` 的两条命令见[示例索引](examples/README.md)：前者用仓库已提交的 `.mo` 跑完全部用例、逐字符比对完整标准输出，后者在系统临时目录里复制一份检出，用 `msgfmt` 从 `.po` 重新编译目录后再跑一遍。它不写仓库里的任何文件，跑完 `git status --porcelain` 仍为空。
 
 ## 主要功能
 
@@ -138,14 +142,18 @@ fn menu_label(bytes : Bytes) -> String raise @moonmo.GettextError {
 
 ## 示例程序
 
-仓库带三个三语小应用和一个查词工具，译文都来自真实 GNU MO，改译文后可用 `msgfmt` 重新生成目录：
+仓库带六个官方库示例——**官方库示例，非外部下游采用（official library examples, not external third-party adoption）**——译文都来自真实 GNU MO。六个示例都直接使用仓库已提交的 `.mo`，不需要安装 GNU `msgfmt` 就能运行；只有改过 `.po` 之后重新生成 `.mo`，或跑上面维护者回归里的再生校验时才需要它。逐项的模块归属、资产来源、目标支持与一键校验见[示例索引](examples/README.md)。
 
 ```sh
+moon run --target wasm-gc examples/demo        # 字节序、上下文、缺失与空译文、四语种复数、moonpug 模板
+moon run --target wasm-gc examples/wasm        # 大端阿拉伯语目录的六个复数槽位
 moon run --target wasm-gc examples/todo        # 待办清单，依次显示英、中、法
 moon run --target wasm-gc examples/scoreboard  # 足球计分牌，英、法、捷克语
 moon run --target wasm-gc examples/duration    # 时长换算，复数形式随数量变化
 moon run --target native examples/lookup -- fixtures/mo/fr_le.mo Open --context menu
 ```
+
+`demo` 与 `wasm` 在 native、wasm、wasm-gc 与 Node.js 24 的 js 后端上都实测通过；`todo`、`scoreboard`、`duration`、`lookup` 要读命令行参数，而 Node 的 `process.argv` 比其余后端多一层脚本路径，因此它们只在 native、wasm、wasm-gc 上验证。
 
 ## API 速览
 
@@ -247,7 +255,7 @@ bash scripts/verify_all.sh # Linux / macOS / Git Bash
 
 ## 文档
 
-[入门教程](docs/tutorial.md) · [API 参考](docs/api.md) · [评审验收记录](docs/submission-check.md) · [证据索引](docs/evidence-index.md) · [贡献指南](CONTRIBUTING.md) · [冻结规格](SPEC.md)
+[示例索引](examples/README.md) · [入门教程](docs/tutorial.md) · [API 参考](docs/api.md) · [评审验收记录](docs/submission-check.md) · [证据索引](docs/evidence-index.md) · [贡献指南](CONTRIBUTING.md) · [冻结规格](SPEC.md)
 
 ## 来源说明
 
