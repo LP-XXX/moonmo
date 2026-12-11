@@ -57,16 +57,43 @@ fn main {
 
 ## 轮 8 对外记录
 
-| 对象与仓外验证 | 固定 fork 对比与三条命令 | 对外记录 |
+本次只读复核时点：**2026-12-11 23:26（北京时间，UTC+08:00）**，原始查询记录保存在 `moonmo-evidence/T9/`。页首 `2026-12-03` 仍是历史测试与性能记录的日期；本节的时点只覆盖下面列出的外部记录。
+
+### 8.1 第 3 类：作者公开 Fork 原型与已发出的采用邀约
+
+| 对象与仓外验证 | 固定 fork 对比与三条命令 | 本次只读复核的对外记录 |
 | --- | --- | --- |
-| MoPress Book 搜索按钮。核对中英文 tooltip、可访问名称和对话框标题 | [556917f…493f749](https://github.com/LP-XXX/mopress/compare/556917f18a9de972cf54ab92c7cacd63a0c91d19...493f749b692092137e5a96e0edbb28b0096924d8) · [三条命令与输出](https://github.com/LP-XXX/mopress/blob/13448322d6d6321c7b5774d23bb5d6019cd93e52/ROUND8-REPRO.md) | 已发出邀约，截至 12 月 3 日 19:55:21（北京时间） 暂未收到回复（Issue 开放，0 条评论）。[biyuehu/mopress #3](https://github.com/biyuehu/mopress/issues/3) |
-| HexEditor 原生 CLI 搜索摘要。核对中英文单复数、命中偏移和零命中行为。迁移新增 51 行、删除 1 行（排除生成目录） | [981e211…0dd4b28](https://github.com/LP-XXX/moonbit-HexEditor/compare/981e211da63a58c837da803c9e3a4e66b9ef4ab3...0dd4b280e85028792225650384027ba245def7fd) · [三条命令与输出](https://github.com/LP-XXX/moonbit-HexEditor/blob/0e84eb46b86f185887bbc246a180afe39f91b785/ROUND8-REPRO.md) | 已发出邀约，截至 12 月 3 日 19:55:21（北京时间） 暂未收到回复（Issue 开放，0 条评论）。[R00TK17/moonbit-HexEditor #2](https://github.com/R00TK17/moonbit-HexEditor/issues/2) |
-| tokencalc-mbt CLI。核对可选中文帮助标题和缺参提示，正常计数输出逐字节一致 | [6e6da55…dd29d59](https://github.com/LP-XXX/tokencalc-mbt/compare/6e6da55d03be2b5be67465658113c5ee66d89dd7...dd29d592fc7132733958435aa7c67ec339cdc5e8) · [三条命令与输出](https://github.com/LP-XXX/tokencalc-mbt/blob/6e231b5c8e90d977114305f26a56fa5038ee854a/ROUND8-REPRO.md) | 已发出邀约，截至 12 月 3 日 19:55:21（北京时间） 暂未收到回复（Issue 开放，0 条评论）。[xy200303/tokencalc-mbt #1](https://github.com/xy200303/tokencalc-mbt/issues/1) |
-| YanFangNie/moongettext：12 月 3 日 19:14:19 已分享互操作矩阵 | [所分享的固定矩阵](https://github.com/LP-XXX/moonmo/tree/94b209ae0149bab159f1370c20475fe4b6278a1a/interop) | 矩阵分享单独登记。[Issue #2 评论永久链接](https://github.com/YanFangNie/moongettext/issues/2#issuecomment-7376408526) |
+| MoPress Book 搜索按钮。核对中英文 tooltip、可访问名称和对话框标题 | [556917f…493f749](https://github.com/LP-XXX/mopress/compare/556917f18a9de972cf54ab92c7cacd63a0c91d19...493f749b692092137e5a96e0edbb28b0096924d8) · [三条命令与输出](https://github.com/LP-XXX/mopress/blob/13448322d6d6321c7b5774d23bb5d6019cd93e52/ROUND8-REPRO.md) | 已发出邀约，12 月 3 日 19:55:21 首次核对为 OPEN、0 条评论；**2026-12-11 23:26（北京时间）复核：仍 OPEN、0 条评论、无维护者回复**，`updatedAt` 仍为 `2026-12-03T11:13:49Z`，与创建时间相同。[biyuehu/mopress #3](https://github.com/biyuehu/mopress/issues/3) |
+| HexEditor 原生 CLI 搜索摘要。核对中英文单复数、命中偏移和零命中行为。迁移新增 51 行、删除 1 行（排除生成目录） | [981e211…0dd4b28](https://github.com/LP-XXX/moonbit-HexEditor/compare/981e211da63a58c837da803c9e3a4e66b9ef4ab3...0dd4b280e85028792225650384027ba245def7fd) · [三条命令与输出](https://github.com/LP-XXX/moonbit-HexEditor/blob/0e84eb46b86f185887bbc246a180afe39f91b785/ROUND8-REPRO.md) | 已发出邀约，12 月 3 日 19:55:21 首次核对为 OPEN、0 条评论；**2026-12-11 23:26（北京时间）复核：仍 OPEN、0 条评论、无维护者回复**，`updatedAt` 仍为 `2026-12-03T11:13:51Z`，与创建时间相同。[R00TK17/moonbit-HexEditor #2](https://github.com/R00TK17/moonbit-HexEditor/issues/2) |
+| tokencalc-mbt CLI。核对可选中文帮助标题和缺参提示，正常计数输出逐字节一致 | [6e6da55…dd29d59](https://github.com/LP-XXX/tokencalc-mbt/compare/6e6da55d03be2b5be67465658113c5ee66d89dd7...dd29d592fc7132733958435aa7c67ec339cdc5e8) · [三条命令与输出](https://github.com/LP-XXX/tokencalc-mbt/blob/6e231b5c8e90d977114305f26a56fa5038ee854a/ROUND8-REPRO.md) | 已发出邀约，12 月 3 日 19:55:21 首次核对为 OPEN、0 条评论；**2026-12-11 23:26（北京时间）复核：仍 OPEN、0 条评论、无维护者回复**，`updatedAt` 仍为 `2026-12-03T11:19:50Z`，与创建时间相同。[xy200303/tokencalc-mbt #1](https://github.com/xy200303/tokencalc-mbt/issues/1) |
+
+### 8.2 互操作矩阵分享评论（不计入外部采用邀约数）
+
+`YanFangNie/moongettext#2`（Roadmap: expand the GNU gettext interoperability matrix）是互操作矩阵的分享评论，不是采用邀约，**不计入**上面三条外部邀约数。**2026-12-11 23:26（北京时间）复核**：Issue 仍 OPEN，共 **1 条评论**，作者为 `LP-XXX` 本人（2026-12-03T11:14:19Z，`viewerDidAuthor` 为 true），无维护者回复；`updatedAt` 即该评论时间。[Issue #2 评论永久链接](https://github.com/YanFangNie/moongettext/issues/2#issuecomment-7376408526) · [所分享的固定矩阵](https://github.com/LP-XXX/moonmo/tree/94b209ae0149bab159f1370c20475fe4b6278a1a/interop)
+
+### 8.3 第 3 类：MoPress Book 仓外样板与非公开 ZIP 边界
 
 **MoPress Book 仓外样板（B 计划），仓外集成验证、尚未获上游合并。** 冷缓存复验在同一上游版本上分别构建原版和迁移版。两份英文 HTML 逐字节一致，中文 HTML 仅搜索按钮的 `title` 与 `aria-label` 改为「站内搜索」。四张无头浏览器截图均实际打开搜索弹窗。原邀约的附加 native 全量测试在 LF 检出下为 365/365，原版与迁移版在 CRLF 检出下均有相同的两项模板测试失败。[原邀约的 fork 复现](https://github.com/LP-XXX/mopress/blob/13448322d6d6321c7b5774d23bb5d6019cd93e52/ROUND8-REPRO.md)
 
 冷复验 ZIP `mopress-book-sample.zip` 保存在本地，复验脚本、截图和构建日志随包附带，12 项 SHA-256 校验通过。ZIP 的 SHA-256 为 `d8499a76561728d591583fd9f96e60a29e43608567c05e4115b0483bcf6477fc`，公开下载入口待补。
+
+**LF/CRLF 说明。** 上面的 365/365 与「改前改后各 2 项失败」是 2026-12-03 的记录：附加 native 全量测试在 LF 检出下 365/365；在 CRLF 检出下，原版与迁移版出现相同的两项模板测试失败，改前改后一致，属检出换行差异而非迁移引入。本次只补说明，未重跑该附加测试；本轮门禁结果见 8.4 节与结果报告。
+
+### 8.4 五类诚信层级（物理分区，互不代签）
+
+| 层级 | 含义 | 本次核查时点的实际状态 |
+| --- | --- | --- |
+| 1. 官方示例（T4） | 仓内 `examples/` 与 Oracle 对照 | 既有官方示例证据，本轮未改动、未重跑 |
+| 2. 官方仓外独立消费者（T8） | `examples/consumer_check` 与 `scripts/verify_consumer.py` | 本轮 G6 实跑 `verify_consumer.py` 通过（摘要留存 `moonmo-evidence/T9/`） |
+| 3. 作者公开 Fork 原型与已发出邀约 | 8.1 节的三条邀约与 8.3 节的仓外样板 | 3 条邀约均 OPEN、0 条评论、无维护者回复；样板与 ZIP 为作者自建、未获上游合并 |
+| 4. 第三方独立复跑回执 | 外部第三方按三条命令复跑并给出回执 | **无**：本轮 0 条外部评论、0 份第三方回执 |
+| 5. 上游接受或实际采用 | 上游合并、采纳或发布 | **无**：0 个合并或采纳记录 |
+
+第 3 类不得代签第 4、5 类：作者自建的 Fork、仓外样板与本地 ZIP 都不等于第三方复跑或上游采用；本轮也没有第 4、5 类证据。
+
+### 8.5 `T9-B` 登记
+
+`T9-B = NOT_TRIGGERED`（依据 2026-12-11 23:26 北京时间只读核查）：三条既有邀约均仍 OPEN、0 条评论、无维护者回复，`updatedAt` 与创建时间相同；三个上游仓库默认分支的当前最新提交分别就是三份 Fork 的基线提交（见 8.1 表内 compare 链接的左侧 SHA），上游自 Fork 以来没有新提交，未出现需要新适配点的上游变更；互操作矩阵分享只有作者本人评论，属第 3 类对外分享，不构成上游接受或第三方复跑。因此未收到上游实质技术回复，也未发现三份既有 Fork 尚未覆盖的新适配点。本单只更新快照，未开启 `T9-B` 支线；若后续出现触发事实，交规划者另行立单。
 
 ## 轮 7 Q4 干净克隆复验
 
