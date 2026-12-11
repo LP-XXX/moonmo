@@ -2,6 +2,32 @@
 
 ## Unreleased
 
+### Incremental compliance audit and ecosystem verification (T0-R … T9)
+
+- Audited the increment from `aa0351c876deb827486aebed5b0618fcb5407469` to `dce9c398244310b724c3adf0aba0c3d737727aca`: 28 paths (16 added, 12 modified). Six asset classes were checked against the tracked manifests and the 51-file root package listing (16 root files, 14 `docs/`, 9 `mo/`, 12 `plural/`); `python -B bench/audit.py` exits 0.
+- Added a standalone consumer outside the publisher workspace (`examples/consumer_check` plus `scripts/verify_consumer.py`) and documented it in `docs/consumer-verification.md`. The check refuses a dirty checkout and verifies the core, `fs`, moonpug and fallback paths.
+- Added a black-box GNU gettext calibration probe and a differential smoke (`scripts/gnu_consumer_probe.py`, `scripts/gnu_diff_smoke.py`). The workflow runs the differential smoke directly, and that script reuses the probe's helper functions. Both call the installed GNU tools as external programs; on Windows the smoke test loads the installed `libintl-8.dll` into the Python process through `ctypes`.
+- Added deterministic property tests for binary, charset, endianness and lookup behaviour, and for Plural-Forms and plural lookup.
+- Added `scripts/check_public_api.py` with frozen `.mbti` snapshots for the five public packages, and extended the examples audit with cross-platform output and PO regeneration checks.
+- Extended `THIRD_PARTY_NOTICES.md` with the seven upstream interoperability catalogs, the module dependency licenses, the external tools and runtimes, and the comparison library used by `bench/` and `interop/`.
+- Aligned the bilingual READMEs, `SPEC.md`, `docs/api.md`, `docs/tutorial.md` and `docs/oracle-diff.md` with the verified API and clean-room walkthrough.
+
+### Native lookup profile (T5)
+
+- Recorded the native plain-lookup profile at `d0a9da94a4a656815c2741c4781872bb4ffd05ac` (`bench/current_profile/`): 20-process baseline median 22.497964 ns/op (confirmation run 23.304284 ns/op), isolated AB/BA paired saving 5.546632 ns/op with 10/10 same-direction pairs, a mechanism opportunity estimate of 24.65 % and 23.80 % against those baselines.
+- These windows ran on a host with an external game client active. The quiet-host rerun stays pending, so the axis 2 trigger recommendation remains `PENDING` and T6 was not started.
+
+### Outreach snapshot (T9)
+
+- Refreshed `docs/evidence-index.md` with the check at 2026-12-11 23:26 (UTC+08:00): the three adoption invitations are still open with no maintainer replies, the interoperability matrix share is listed separately and is not counted as an invitation, the five adoption tiers are physically separated, and `T9-B` is recorded as `NOT_TRIGGERED`.
+- The five-tier section states the actual state of tiers 4 and 5: no third-party rerun receipt and no upstream adoption were observed.
+
+### Version status
+
+- Root package `0.1.0` is published on Mooncakes and has the Git tag `v0.1.0`.
+- Root package `0.1.1` is published on Mooncakes ([0.1.1](https://mooncakes.io/docs/LP-XXX/moonmo@0.1.1)); the version bump is `a6e2ab9`. Neither the local repository nor `origin` carries a `v0.1.1` Git tag, and this changelog does not invent one.
+- Unfinished or untriggered work stays explicit: T5 axis 2 `PENDING`, T6 not triggered, T7 optional and not done, `T9-B = NOT_TRIGGERED`.
+
 ### Root module packaging
 
 - Scoped the root archive to the runtime, its unit tests and documentation. The adapters are separate modules. The source checkout retains the examples and validation corpus.
