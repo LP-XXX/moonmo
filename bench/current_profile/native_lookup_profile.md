@@ -5,7 +5,7 @@ No production file changed: `bench/inputs.py`, `bench/PROTOCOL.md`,
 `bench/runner.py`, `bench/queries.json` and the fixtures stay byte-identical.
 
 Toolchain: **Windows moon 0.1.20261126 (ccd306a 2026-11-26)**, moonc `v1.0.0-rc1+3c0520448`,
-Python 3.13.5, Node v24.15.0, Core i9-13980HX, balanced power plan `381b4222-…`.
+Python 3.13.5, Node v24.15.0, Core i9-13980HX, balanced power plan `381b4222-f694-41f0-9685-ff5bb260df2e`.
 Host-specific numbers; they must not be transferred to the Linux CI toolchain
 (`moon 0.1.20261207`).
 
