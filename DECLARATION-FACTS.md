@@ -27,8 +27,19 @@
 | 三封邀约的维护者回复、公开采用及独立第三方复验回执 | 三封 Issue 均开放，各 0 条评论。独立采用及第三方复验待核 | [轮 8 对外记录](docs/evidence-index.md#轮-8-对外记录) | 12/03 19:55:21 |
 | MoPress Book 仓外样板 ZIP 的公开入口 | 归档已完成本地校验，公开 fork 提供原邀约复现入口 | [样板状态](docs/evidence-index.md#轮-8-对外记录) | 12/03 |
 
+## 本轮提升后的事实（T5 / T9 / T10，2026-12-12 核对）
+
+| 事实 | 性质或状态 | 证据入口 |
+| --- | --- | --- |
+| T5 收口：查询前 ASCII 分类的隔离对照 `scan − flag` 配对中位 5.546632 ns/op，10/10 同向；对 22.497964 / 23.304284 ns/op 基线为 24.65% / 23.80% 的机制机会估计 | 轴 2 维持 `PENDING`；三项前置（静默主机 W2/W4 复测、字符串域与未配对代理项契约、3% 护栏判据预登记）未闭合 | [T5 画像](https://github.com/LP-XXX/moonmo/blob/main/bench/current_profile/native_lookup_profile.md) · [证据索引](docs/evidence-index.md#t11-净增量对照aa0351ca50d54d) · [ADR](docs/DESIGN_DECISIONS.md) |
+| T9 收口：三条采用邀约在 2026-12-11 23:26（北京时间）复核为 OPEN、0 评论、无维护者回复；互操作矩阵分享单列，只有作者本人一条评论 | `T9-B = NOT_TRIGGERED`；五类诚信层级物理分区，第 4、5 类本轮均「无」 | [对外记录](docs/evidence-index.md#轮-8-对外记录) |
+| T10 收口：增量合规审计覆盖 `aa0351c..dce9c39` 的 28 条路径；根包在 `a50d54d` 实测 51 文件（根 16、`docs/` 14、`mo/` 9、`plural/` 12） | `python -B bench/audit.py` 退出 0；7 份上游 MO 与 MoonBit 文档 PO 分开判定 | [第三方声明](THIRD_PARTY_NOTICES.md) · [变更记录](CHANGELOG.md) |
+| 版本状态：根包 `0.1.0` 已上架且有 `v0.1.0` 标签；`0.1.1` 已上架 Mooncakes（升版提交 `a6e2ab9`），本地与 `origin` 均无 `v0.1.1` 标签 | 如实记录，不补造标签、不推定发布提交 | [变更记录](CHANGELOG.md) |
+| 三个区间口径：提升轮 `aa0351c..a50d54d` 为 16 个提交、29 个路径；T10 台账覆盖 `aa0351c..dce9c39` 为 28 个路径；51 文件是 T10 在 `a50d54d` 的根包实测 | 三者不得混用；51 不是 T11 候选的固定值 | [证据索引](docs/evidence-index.md#t11-净增量对照aa0351ca50d54d) |
+
 ## 用户待办
 
+- [ ] 标准⑥：由参赛者本人确认并解释本项目（不接受代理签收）。
 - [ ] 飞书报名表填新仓 moonmo。
 - [ ] 赛事群昵称改为 LP-XXX。
 - [ ] 本人手写一页申报书。

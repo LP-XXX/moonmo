@@ -233,6 +233,8 @@ Paired timing against `YanFangNie/moongettext` 0.1.1 on the same machine and wor
 
 Raw data and reproduction steps: [performance record](docs/perf.md) and the [opt1 re-measurement report](docs/perf-opt1-2026-12-03.md).
 
+T5 isolated the pre-query ASCII classification with an AB/BA comparison: paired median **5.546632 ns/op** (10/10 same direction), a **24.65% / 23.80%** mechanism opportunity estimate against the 22.497964 and 23.304284 ns/op baselines (not an upper bound). Axis 2 stays `PENDING`: the quiet-host W2/W4 rerun, the string-domain and unpaired-surrogate contract, and the 3% guardrail criterion are all still open. [T5 profile](bench/current_profile/native_lookup_profile.md) · [Design decisions](docs/DESIGN_DECISIONS.md)
+
 ## GNU and Python semantics
 
 When GNU msgfmt compiles an original PO file, empty untranslated entries disappear from the MO. If an MO does keep a zero-length translation, `try_gettext` returns `Some("")` and the convenience API returns the empty string; fallback happens only for missing entries, or when a convenience plural lookup hits an evaluation error, and source plurals select the singular form by `n == 1`. A plain lookup that hits a plural entry follows Python and takes the `plural(1)` slot (GNU libintl takes slot 0), falling back to slot 0 when that index is invalid or the slot is missing. The full contract is in the [frozen spec](SPEC.md).
@@ -255,7 +257,7 @@ On success the last line starts with `SUMMARY: 6/6 steps PASS`. Minimal migratio
 
 ## Documentation
 
-[Examples](examples/README.md) · [Tutorial](docs/tutorial.md) · [API reference](docs/api.md) · [Judging record](docs/submission-check.md) · [Evidence index](docs/evidence-index.md) · [Contributing](CONTRIBUTING.md) · [Frozen spec](SPEC.md)
+[Examples](examples/README.md) · [Tutorial](docs/tutorial.md) · [API reference](docs/api.md) · [Judging record](docs/submission-check.md) · [Evidence index](docs/evidence-index.md) · [Design decisions (ADRs)](docs/DESIGN_DECISIONS.md) · [Defense notes](docs/defense-notes.md) · [Contributing](CONTRIBUTING.md) · [Frozen spec](SPEC.md)
 
 ## Sources
 

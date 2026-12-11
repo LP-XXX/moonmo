@@ -120,3 +120,50 @@ python bench/verify_round7.py rerun --profile 10min --backends native,wasm-gc
 **Q4 封账为「阻断」。** 12 月 3 日 19:00:57 至 19:07:21，公开路径耗时 384.390 秒（6 分 24.390 秒），满足 600 秒的计时阈值，完成 12/12 格、每格 10/10 对。主要耗时为 `rerun` 344.981 秒和 `verify-page` 38.626 秒。正式报告重算偏差 0，独立核对 192 个数值字段冲突 0，四份页面全文 SHA-256 与正式记录一致。native、wasm、wasm-gc 各 107/107，JS 五个公共包 78/78，四目标 Oracle 差异 0。[Q4 当次记录 `baea16538fe1e1c328112319d1592813eb6369db`](https://github.com/LP-XXX/moonmo/blob/baea16538fe1e1c328112319d1592813eb6369db/docs/perf-round7-q4.md)
 
 首个失败门槛是 `moon publish --dry-run`。本地和解包检查通过，注册中心因 `0.1.0` 已存在返回 HTTP 409，Windows 退出码 4294967295。十分钟验收整体未通过，Q3 正式重算数字与回归结果保持有效。最后全绿基线为 `94b209a`。公开报告保存计时表、重算和 dry-run 错误摘要。Q4 新采样的原始文件与完整执行日志尚待公开归档，Q3 正式原始记录已入库。[失败门槛与当次日志摘要](https://github.com/LP-XXX/moonmo/blob/baea16538fe1e1c328112319d1592813eb6369db/docs/perf-round7-q4.md#重算页面与回归)
+
+## T11 净增量对照（`aa0351c..a50d54d`）
+
+### 三列对照：起点已有 / 本轮新增
+
+| 赛季已交付成果 | 审查起点 `aa0351c876deb827486aebed5b0618fcb5407469` 状态 | 本轮逐项净新增 |
+| --- | --- | --- |
+| 显式空译文与缺失键的运行时契约（`SPEC.md:155–160`；`catalog.mbt` 的 `try_gettext`/`gettext`） | 起点已实现该契约（`git show aa0351c:catalog.mbt` 可见同名函数）；`examples/demo/main.mbt` 在起点、`a43bd48`、`a50d54d` 的 blob 相同（用 `git rev-parse <commit>:examples/demo/main.mbt` 逐一复算），demo 也已在起点 | T1A `a43bd48`：新增 `mo/property_gen_wbtest.mbt` 与 `property_lookup_test.mbt`（P15 等确定性性质测试，`property_lookup_test.mbt:1840`，实测 `executed=426`）；`examples/demo` 只在本轮作实演复核，**不是** T1A 净增量；不改运行时语义 |
+| 普通查复数键的选槽策略（装载期 `eval_index(1)` 预选、越界回落槽 0） | 起点已有该策略与缓存 | T1B `866b60a`：新增性质用例 `property_plural_lookup_test.mbt:648`；T2A `f128b76`：GNU 边界实证与预登记差异 B1（`scripts/gnu_consumer_probe.py:975`） |
+| 四目标一致性与跨树等价 | 起点 `catalog.mbt` 与候选的差异只是 `compare_key_ascii` 返回类型写法（不含语义变化） | 无新增语义；本轮以 G3/G5 复核并记录 |
+| 历史性能与变异成果（382,720 变异、opt1 计时、轮 6/7 的 107/107 与 190/190） | 起点已有，属赛季历史 | 不计入本轮；仅复算与引用（见「数据主张绑定」） |
+| 三份作者 Fork 与采用邀约、矩阵分享 | 起点已有 Fork 与 Issue | T9 `2ff7a57`：2026-12-11 23:26（北京时间）只读复核、五类诚信层级物理分区、`T9-B = NOT_TRIGGERED`；`dce9c39` 为修正项——只改 T5 画像里被截断的电源 GUID 一行 |
+| 根包边界与依赖合规 | 起点无 T10 台账 | T10 `a50d54d`：六类合规台账、`THIRD_PARTY_NOTICES.md` 分项、`CHANGELOG.md` 校准；在 `a50d54d` 实测根包 51 文件（16/14/9/12） |
+| 仓外消费者与 GNU 黑盒对拍 | 起点无 | T8 `54a17db`、`606e508`、`d0a9da9`：独立消费者检查；T2B `c0da7fa`、`01363d4`：GNU 差分 smoke 与 CI 门禁 |
+| 互操作基线 | `4f66c0f` 为恢复项（恢复互操作基线并修复变更日志断链） | 计入本轮路径数，但性质是恢复，不计作新技术成果 |
+
+### 数据主张绑定（每组数据只此一处定义）
+
+| 主张 | 轮次 | 仓内数据文件 | 受测/报告 SHA（角色） | 适用边界 |
+| --- | --- | --- | --- | --- |
+| 隔离 AB/BA：`scan − flag` 配对中位 5.546632 ns/op，10/10 同向；占 22.497964 / 23.304284 ns/op 的 24.65% / 23.80% | T5（T5FIX 冻结计时） | `bench/current_profile/native_lookup_profile.md` §§2、5–8（原始文件在仓外 `T5FIX/02_*`、`T5FIX/03_microbench_summary.json`） | 受测库 `d0a9da94a4a656815c2741c4781872bb4ffd05ac`；画像入库 `7492da0` | 单主机 native / simple / query_plain；窗口有外部负载；机制机会估计，非上界 |
+| opt1 十对：moonmo 23.744728、Yan 22.985268 ns/op，配对差中位 +1.230963，符号 6/0/4，moonmo CV 19.435796% | 轮 7 前身（opt1） | `bench/results-opt1/raw.jsonl`、`docs/perf-opt1-2026-12-03.md:21` | 受测库 `7a82617e2747f9d2c1f2f7eb0872ba531a4f7a5c`、冻结驱动 `170214dbae0abf600b04350c356b8171c1b7a2cc`、数据归档 `27e425da18188eb4a58634e1f16e898f6b3fe485` | 十对进程观测；未达 9/10 同向门槛，结论是「本次未分辨方向」 |
+| 轮 7 Q3 正式矩阵：12/12 格、每格 10/10、0 失败 | 轮 7 Q3 | `bench/results/raw.jsonl`、`bench/results/collection.json`、`docs/perf-round7.md` | 报告 `25a39d09d860c3099fd4150985be9e52f1aec2c3` | 报告值；原始行含 backend/scenario/lib/pair_id/order |
+| 轮 7 Q4 十分钟复跑：384.390 秒、12/12 格、重算偏差 0、整体「阻断」 | 轮 7 Q4 | `docs/perf-round7-q4.md`（当次原始未公开归档） | 报告 `baea16538fe1e1c328112319d1592813eb6369db` | 只覆盖报告与摘要；原始文件尚待归档 |
+| 四目标 Oracle 各 17,646 条（17,612 Python + 34 SPEC） | 轮 6 | `docs/polish6-js.md`、`fixtures/oracle/golden.json` | 参赛 CODE_SHA `0056b627e4c9828c79dff291a16f2212df0377cf` | 轮 6 数字；T11 候选另以 G3 复跑 |
+| 根包 51 文件（16/14/9/12） | T10 | 仓外 `T10/fix/moon_package_list_after_amend.txt` | `a50d54d2f12744506c36ecf34d0929d7db656e03` | T10 在 `a50d54d` 的实测；**不是** T11 候选的固定值 |
+| T11 候选的 G1–G6 门禁 | T11 | 仓外 `T11/gates/` | 候选提交（见结果报告） | 候选干净检出；本地验收，不等同远端 CI |
+
+### MoonBit 主体证明
+
+一条调用链即可说明主体在 MoonBit 内完成（行号在候选工作树实测）：
+
+1. 入口：`catalog.mbt:85` `Catalog::from_bytes`；
+2. MO 解析：`mo/mo.mbt:45` `parse_mo`（头部、两张表、键排序与编码校验）；
+3. 复数求值：`plural/eval.mbt:59` `PluralRule::eval_index`（装载期 `catalog.mbt:96` 以 `eval_index(1)` 预选普通查询槽）；
+4. 查询：`catalog.mbt:124` `find`、`:168` `find_ascii`、`:189` `try_gettext`。
+
+统计（提交 `a50d54d`，`git ls-tree -r --name-only` 选路径 + `git show a50d54d:<路径>` 数行；**范围只含根目录、`mo/`、`plural/` 的直接子级 `.mbt`**，`_test.mbt`/`_wbtest.mbt` 计入测试列）：
+
+| 范围 | 运行时文件 | 运行时行数 | 测试文件 | 测试行数 |
+| --- | ---: | ---: | ---: | ---: |
+| 根目录（`catalog.mbt` 313、`errors.mbt` 21） | 2 | 334 | 5 | 2,857 |
+| `mo/` | 5 | 411 | 3 | 758 |
+| `plural/` | 6 | 444 | 5 | 2,899 |
+| 合计 | 13 | 1,189 | 13 | 6,514 |
+
+口径：只统计上述三个目录的**直接子级** `.mbt`；`bench/`、`examples/`、`fixtures/`、`scripts/`（13 个 Python 工具）、`fs/`、`adapters/moonpug/`、`interop/` 均**不在本表范围**，它们分别承担基准、演示、夹具、开发工具、可选模块、适配器与互操作，不得计入运行时主体。**不以 GitHub 语言比例代替本表**；行数随提交变化，引用时须注明统计提交。

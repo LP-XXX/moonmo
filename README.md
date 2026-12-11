@@ -233,6 +233,8 @@ moon fmt --check
 
 原始数据与复现方法见[性能记录](docs/perf.md)与 [opt1 复测报告](docs/perf-opt1-2026-12-03.md)。
 
+T5 用隔离 AB/BA 对照单独量化了「查询前整串 ASCII 分类」这一机制：配对中位 **5.546632 ns/op**（10/10 同向），相对首次基线 22.497964 与确认基线 23.304284 ns/op，为 **24.65% / 23.80%** 的机制机会估计（不是上界）。轴 2 维持 `PENDING`：静默主机 W2/W4 复测、字符串域与未配对代理项契约、3% 护栏判据三项前置未闭合。[T5 画像](bench/current_profile/native_lookup_profile.md) · [设计决策](docs/DESIGN_DECISIONS.md)
+
 ## GNU 与 Python 语义
 
 GNU msgfmt 编译原创 PO 时，空的未翻译项会从 MO 中消失。若 MO 保留了长度为零的译文，`try_gettext` 返回 `Some("")`，便捷 API 也返回空串；只有缺失、或便捷复数查询遇到求值错误时才回退，源文复数按 `n == 1` 选单数。普通查询命中复数条目时，本库按 Python 取 `plural(1)` 的槽位（GNU libintl 取槽 0），该索引无效或缺槽时尝试槽 0。完整约定见[冻结规格](SPEC.md)。
@@ -255,7 +257,7 @@ bash scripts/verify_all.sh # Linux / macOS / Git Bash
 
 ## 文档
 
-[示例索引](examples/README.md) · [入门教程](docs/tutorial.md) · [API 参考](docs/api.md) · [评审验收记录](docs/submission-check.md) · [证据索引](docs/evidence-index.md) · [贡献指南](CONTRIBUTING.md) · [冻结规格](SPEC.md)
+[示例索引](examples/README.md) · [入门教程](docs/tutorial.md) · [API 参考](docs/api.md) · [评审验收记录](docs/submission-check.md) · [证据索引](docs/evidence-index.md) · [设计决策（ADR）](docs/DESIGN_DECISIONS.md) · [答辩笔记](docs/defense-notes.md) · [贡献指南](CONTRIBUTING.md) · [冻结规格](SPEC.md)
 
 ## 来源说明
 
