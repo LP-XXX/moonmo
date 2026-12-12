@@ -7,7 +7,7 @@
 
 `moonmo` is a GNU gettext `.mo` **runtime** written in pure MoonBit: load a compiled MO catalog and look up ordinary, contextual, and plural messages. It is runtime-only — no PO parsing or compilation toolchain. This is an independent implementation, written against the public GNU gettext format specification and observable behavior. `YanFangNie/moongettext` in the same ecosystem is a full toolkit including the PO toolchain; the two projects differ in scope, and the interoperability and performance figures below were measured directly against it.
 
-Published as `LP-XXX/moonmo 0.1.1` on [mooncakes](https://mooncakes.io/docs/LP-XXX/moonmo). `moon add LP-XXX/moonmo` in an empty project resolves to 0.1.1, and a program compiled and run against that version works.
+See [Mooncakes](https://mooncakes.io/docs/LP-XXX/moonmo) for available root module versions. Check the resolved version and source with `moon tree --json`. Use the local workspace for `fs` and `adapters/moonpug`.
 
 ## Scope and non-goals
 
@@ -22,7 +22,7 @@ The three entry points are independent. The requirements column lists what that 
 | Entry | Requirements and platform | Command | Expected output | Failure conditions |
 | --- | --- | --- | --- | --- |
 | ① Shortest judge demo | MoonBit toolchain (measured here with `moon 0.1.20261126`); no Python, GNU gettext or Node needed; any platform that runs native or wasm-gc | `moon run --target wasm-gc examples/demo` | Four sections, `[1/6]` through `[4/6]`, including `PASS: missing falls back; an empty hit stays empty` and `PASS: the compiled template followed the active catalog`; exit code 0 | Missing or mismatched toolchain; neither a reachable registry nor a local cache on the first dependency resolution; any `PASS` line missing |
-| ② Independent consumer | MoonBit toolchain; the registry route needs mooncakes.io or a local cache, the local route needs a checkout of this repository | See the two routes below | `Open` and `true`; on the local route run `moon tree` inside the consumer member directory (`cd myapp && moon tree` or `moon -C myapp tree`), which prints `LP-XXX/moonmo -> LP-XXX/moonmo@0.1.1 (local …)` | `moon add` cannot resolve the version; a wrong `moon.work` member path (reports `failed to resolve workspace member` or `Failed to find moon.mod`); `moon.mod` does not import the module with a version (reports `containing module is not imported`); the consuming `moon.pkg` does not import `LP-XXX/moonmo` |
+| ② Independent consumer | MoonBit toolchain; the registry route needs mooncakes.io or a local cache, the local route needs a checkout of this repository | See the two routes below | `Open` and `true`; on the local route run `moon tree` inside the consumer member directory (`cd myapp && moon tree` or `moon -C myapp tree`), which prints `LP-XXX/moonmo -> LP-XXX/moonmo@0.1.2 (local …)` | `moon add` cannot resolve the version; a wrong `moon.work` member path (reports `failed to resolve workspace member` or `Failed to find moon.mod`); `moon.mod` does not import the module with a version (reports `containing module is not imported`); the consuming `moon.pkg` does not import `LP-XXX/moonmo` |
 | ③ Maintainer quick regression | MoonBit toolchain; `scripts/oracle_diff.py` needs only Python 3 (that step degrades to `SKIP` when absent) and no GNU msgfmt; the script runs the native, wasm and wasm-gc targets only, with no js target, interoperability matrix or GNU differential smoke (the full command set is under "Maintainer regression" below) | `bash scripts/verify_all.sh` or `.\scripts\verify_all.ps1` | The last line starts with `SUMMARY: 6/6 steps PASS` | Any `moon` command exits non-zero; the native and wasm-gc query output files differ; Python is available and the live differential is non-zero |
 
 ### Independent consumer setup
@@ -31,7 +31,7 @@ Registry route, starting from an empty project:
 
 ```sh
 moon new myapp && cd myapp
-moon add LP-XXX/moonmo          # resolves LP-XXX/moonmo@0.1.1
+moon add LP-XXX/moonmo          # default resolution; use LP-XXX/moonmo@0.1.2 to request that version
 ```
 
 Local route, to consume an unpublished checkout: list the checkout as a `moon.work` member of the consumer (the paths in `members` are relative to the `moon.work` file itself, so adjust the depth when the consumer does not sit next to the checkout). When the module is also a workspace member, the local source is used (the version itself does not change resolution, though the major version still has to be legal):
@@ -45,7 +45,7 @@ Both routes need two layers of imports, and either one missing fails the build: 
 ```text
 // myapp/moon.mod
 import {
-  "LP-XXX/moonmo@0.1.1",
+  "LP-XXX/moonmo@0.1.2",
   "LP-XXX/moonmo/fs@0.1.1",   // only needed when you use the file adapter
 }
 ```

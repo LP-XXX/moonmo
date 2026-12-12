@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.1.2 - 2026-12-12
+
+- Updated both installation guides and the defense notes (T11). Fixed 20 links to examples, interoperability checks and supporting evidence outside the 52-file root archive by pinning their source pages.
+- This release covers only `LP-XXX/moonmo`. The file loader and moonpug adapter remain local workspace modules. Public interfaces are unchanged. The archive includes the Apache-2.0 license and third-party notices and excludes translation assets.
 
 ### Incremental compliance audit and ecosystem verification (T0-R … T9)
 

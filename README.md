@@ -7,7 +7,7 @@
 
 `moonmo` 是一个用纯 MoonBit 编写的 GNU gettext `.mo` **运行时**：加载编译好的 MO 目录，查询普通、上下文和复数译文。它只做运行时，不做 PO 解析和编译工具链。本项目为独立实现，依据 GNU gettext 的公开格式规范与可观察行为编写；同生态的 `YanFangNie/moongettext` 是包含 PO 工具链的完整工具包，两者定位不同，下文的互操作与性能数据均与它实测对照得出。
 
-已发布：`LP-XXX/moonmo 0.1.1`（[mooncakes](https://mooncakes.io/docs/LP-XXX/moonmo)）。在空项目里 `moon add LP-XXX/moonmo` 解析到 0.1.1，用该版本编译并运行调用程序通过。
+根模块可用版本见 [Mooncakes](https://mooncakes.io/docs/LP-XXX/moonmo)。用 `moon tree --json` 核对实际版本与来源。`fs` 和 `adapters/moonpug` 通过本地工作区使用。
 
 ## 范围与不做的事
 
@@ -22,7 +22,7 @@
 | 入口 | 依赖与平台 | 命令 | 预期输出 | 失败条件 |
 | --- | --- | --- | --- | --- |
 | ① 评委最短演示 | MoonBit 工具链（本文实测 `moon 0.1.20261126`）；不需要 Python、GNU gettext 或 Node；能跑 native 或 wasm-gc 的平台均可 | `moon run --target wasm-gc examples/demo` | `[1/6]` 至 `[4/6]` 四段，其中含 `PASS: missing falls back; an empty hit stays empty` 与 `PASS: the compiled template followed the active catalog`；退出码 0 | 工具链缺失或版本不符；首次解析依赖时既无注册表也无本地缓存；任一 `PASS` 行缺失 |
-| ② 独立消费者接入 | MoonBit 工具链；注册表路线需要 mooncakes.io 可达或本机已有缓存，本地路线需要本仓库检出 | 见下一节的两条路线 | `Open` 与 `true`；本地路线的 `moon tree` 要在消费者成员目录内执行（`cd myapp && moon tree` 或 `moon -C myapp tree`），输出 `LP-XXX/moonmo -> LP-XXX/moonmo@0.1.1 (local …)` | `moon add` 解析不到版本；`moon.work` 成员路径写错（报 `failed to resolve workspace member` 或 `Failed to find moon.mod`）；`moon.mod` 未声明带版本的模块导入（报 `containing module is not imported`）；`moon.pkg` 未声明 `LP-XXX/moonmo` 导入 |
+| ② 独立消费者接入 | MoonBit 工具链；注册表路线需要 mooncakes.io 可达或本机已有缓存，本地路线需要本仓库检出 | 见下一节的两条路线 | `Open` 与 `true`；本地路线的 `moon tree` 要在消费者成员目录内执行（`cd myapp && moon tree` 或 `moon -C myapp tree`），输出 `LP-XXX/moonmo -> LP-XXX/moonmo@0.1.2 (local …)` | `moon add` 解析不到版本；`moon.work` 成员路径写错（报 `failed to resolve workspace member` 或 `Failed to find moon.mod`）；`moon.mod` 未声明带版本的模块导入（报 `containing module is not imported`）；`moon.pkg` 未声明 `LP-XXX/moonmo` 导入 |
 | ③ 维护者快速回归 | MoonBit 工具链；`scripts/oracle_diff.py` 只需 Python 3（缺失时该步降级为 `SKIP` 并明示），不需要 GNU msgfmt；脚本只跑 native、wasm、wasm-gc 三个目标，不含 js、互操作矩阵与 GNU 差分冒烟（完整命令见下文「维护者完整回归」） | `bash scripts/verify_all.sh` 或 `.\scripts\verify_all.ps1` | 最后一行以 `SUMMARY: 6/6 steps PASS` 开头 | 任一 `moon` 命令退出码非零；native 与 wasm-gc 的查询输出文件不一致；Python 可用但实时差分非零 |
 
 ### 独立消费者接入
@@ -31,7 +31,7 @@
 
 ```sh
 moon new myapp && cd myapp
-moon add LP-XXX/moonmo          # 解析到 LP-XXX/moonmo@0.1.1
+moon add LP-XXX/moonmo          # 默认解析，指定版本时使用 LP-XXX/moonmo@0.1.2
 ```
 
 本地路线消费未发布的检出：把检出目录写进消费者的 `moon.work`（`members` 里的路径相对 `moon.work` 文件本身，消费者不放在检出旁边时按实际层级改写）。模块同时是工作区成员时，按本地源码解析（版本号本身不影响结果，但主版本号仍须合规，见下文）：
@@ -45,7 +45,7 @@ members = ["./myapp", "../moongettext", "../moongettext/fs"]
 ```text
 // myapp/moon.mod
 import {
-  "LP-XXX/moonmo@0.1.1",
+  "LP-XXX/moonmo@0.1.2",
   "LP-XXX/moonmo/fs@0.1.1",   // 只有要用文件适配器时才需要这一行
 }
 ```
