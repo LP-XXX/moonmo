@@ -1,6 +1,6 @@
 # moonmo 评审证据索引
 
-2026 年 12 月 3 日北京时间快照。后续维护者回复、复验和归档补证按实际日期增补。[申报事实核对包](../DECLARATION-FACTS.md)
+2026 年 12 月 3 日北京时间快照。后续维护者回复、复验和归档补证按实际日期增补。[申报事实核对包](https://github.com/LP-XXX/moonmo/blob/93554fdd0e908d71b395b144a73e55a681011305/DECLARATION-FACTS.md)
 
 ## 被测版本与编译、回归结果
 

@@ -101,7 +101,7 @@ python -B scripts/verify_examples.py --no-msgfmt       # full-output assertions 
 python -B scripts/verify_examples.py --msgfmt msgfmt   # re-run against catalogs regenerated in a temporary directory
 ```
 
-Both `verify_examples.py` commands are documented in [Examples](examples/README.md): the first asserts the complete standard output of every case against the committed catalogs, and the second copies the checkout to a system temporary directory, recompiles the catalogs from their PO sources with `msgfmt` and requires identical runtime output. It writes nothing inside the repository, so `git status --porcelain` is still empty afterwards.
+Both `verify_examples.py` commands are documented in [Examples](https://github.com/LP-XXX/moonmo/blob/93554fdd0e908d71b395b144a73e55a681011305/examples/README.md): the first asserts the complete standard output of every case against the committed catalogs, and the second copies the checkout to a system temporary directory, recompiles the catalogs from their PO sources with `msgfmt` and requires identical runtime output. It writes nothing inside the repository, so `git status --porcelain` is still empty afterwards.
 
 ## Features
 
@@ -142,7 +142,7 @@ When the runtime can read files, `load_catalog_from_file(path)` in the `fs` modu
 
 ## Example programs
 
-The repository ships six official library examples — **official library examples, not external third-party adoption** — and every translation comes from a real GNU MO catalog. All six run against the `.mo` files committed to the repository, so GNU `msgfmt` is not needed to run them; it is only needed to recompile a catalog after editing its PO source, or for the regeneration check in the maintainer regression above. Per-example module ownership, assets, target support and the one-shot verification are indexed in [Examples](examples/README.md).
+The repository ships six official library examples — **official library examples, not external third-party adoption** — and every translation comes from a real GNU MO catalog. All six run against the `.mo` files committed to the repository, so GNU `msgfmt` is not needed to run them; it is only needed to recompile a catalog after editing its PO source, or for the regeneration check in the maintainer regression above. Per-example module ownership, assets, target support and the one-shot verification are indexed in [Examples](https://github.com/LP-XXX/moonmo/blob/93554fdd0e908d71b395b144a73e55a681011305/examples/README.md).
 
 ```sh
 moon run --target wasm-gc examples/demo        # byte orders, context, missing vs empty, four plural systems, moonpug template
@@ -221,7 +221,7 @@ The gate on the same baseline also checked:
 - Upstream real catalogs: 7 MO files from Sphinx, Spyder and Django, 76 queries, zero differences from Python;
 - Mutation testing: a fixed seed generated 3,000 random catalogs and 382,720 mutants (96,000 + 286,720); three targets agree throughout, with zero panics.
 
-Details: [differential method and summary](docs/oracle-diff.md), [interoperability record](interop/README.md), [evidence index](docs/evidence-index.md).
+Details: [differential method and summary](docs/oracle-diff.md), [interoperability record](https://github.com/LP-XXX/moonmo/blob/93554fdd0e908d71b395b144a73e55a681011305/interop/README.md), [evidence index](docs/evidence-index.md).
 
 ## Performance
 
@@ -233,7 +233,7 @@ Paired timing against `YanFangNie/moongettext` 0.1.1 on the same machine and wor
 
 Raw data and reproduction steps: [performance record](docs/perf.md) and the [opt1 re-measurement report](docs/perf-opt1-2026-12-03.md).
 
-T5 isolated the pre-query ASCII classification with an AB/BA comparison: paired median **5.546632 ns/op** (10/10 same direction), a **24.65% / 23.80%** mechanism opportunity estimate against the 22.497964 and 23.304284 ns/op baselines (not an upper bound). Axis 2 stays `PENDING`: the quiet-host W2/W4 rerun, the string-domain and unpaired-surrogate contract, and the 3% guardrail criterion are all still open. [T5 profile](bench/current_profile/native_lookup_profile.md) · [Design decisions](docs/DESIGN_DECISIONS.md)
+T5 isolated the pre-query ASCII classification with an AB/BA comparison: paired median **5.546632 ns/op** (10/10 same direction), a **24.65% / 23.80%** mechanism opportunity estimate against the 22.497964 and 23.304284 ns/op baselines (not an upper bound). Axis 2 stays `PENDING`: the quiet-host W2/W4 rerun, the string-domain and unpaired-surrogate contract, and the 3% guardrail criterion are all still open. [T5 profile](https://github.com/LP-XXX/moonmo/blob/93554fdd0e908d71b395b144a73e55a681011305/bench/current_profile/native_lookup_profile.md) · [Design decisions](docs/DESIGN_DECISIONS.md)
 
 ## GNU and Python semantics
 
@@ -257,7 +257,7 @@ On success the last line starts with `SUMMARY: 6/6 steps PASS`. Minimal migratio
 
 ## Documentation
 
-[Examples](examples/README.md) · [Tutorial](docs/tutorial.md) · [API reference](docs/api.md) · [Judging record](docs/submission-check.md) · [Evidence index](docs/evidence-index.md) · [Design decisions (ADRs)](docs/DESIGN_DECISIONS.md) · [Defense notes](docs/defense-notes.md) · [Contributing](CONTRIBUTING.md) · [Frozen spec](SPEC.md)
+[Examples](https://github.com/LP-XXX/moonmo/blob/93554fdd0e908d71b395b144a73e55a681011305/examples/README.md) · [Tutorial](docs/tutorial.md) · [API reference](docs/api.md) · [Judging record](docs/submission-check.md) · [Evidence index](docs/evidence-index.md) · [Design decisions (ADRs)](docs/DESIGN_DECISIONS.md) · [Defense notes](docs/defense-notes.md) · [Contributing](CONTRIBUTING.md) · [Frozen spec](SPEC.md)
 
 ## Sources
 

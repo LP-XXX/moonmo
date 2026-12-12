@@ -101,7 +101,7 @@ python -B scripts/verify_examples.py --no-msgfmt       # 六示例全文输出�
 python -B scripts/verify_examples.py --msgfmt msgfmt   # 临时目录再生 .mo 后重跑，译义输出须与上一条一致
 ```
 
-`verify_examples.py` 的两条命令见[示例索引](examples/README.md)：前者用仓库已提交的 `.mo` 跑完全部用例、逐字符比对完整标准输出，后者在系统临时目录里复制一份检出，用 `msgfmt` 从 `.po` 重新编译目录后再跑一遍。它不写仓库里的任何文件，跑完 `git status --porcelain` 仍为空。
+`verify_examples.py` 的两条命令见[示例索引](https://github.com/LP-XXX/moonmo/blob/93554fdd0e908d71b395b144a73e55a681011305/examples/README.md)：前者用仓库已提交的 `.mo` 跑完全部用例、逐字符比对完整标准输出，后者在系统临时目录里复制一份检出，用 `msgfmt` 从 `.po` 重新编译目录后再跑一遍。它不写仓库里的任何文件，跑完 `git status --porcelain` 仍为空。
 
 ## 主要功能
 
@@ -142,7 +142,7 @@ fn menu_label(bytes : Bytes) -> String raise @moonmo.GettextError {
 
 ## 示例程序
 
-仓库带六个官方库示例——**官方库示例，非外部下游采用（official library examples, not external third-party adoption）**——译文都来自真实 GNU MO。六个示例都直接使用仓库已提交的 `.mo`，不需要安装 GNU `msgfmt` 就能运行；只有改过 `.po` 之后重新生成 `.mo`，或跑上面维护者回归里的再生校验时才需要它。逐项的模块归属、资产来源、目标支持与一键校验见[示例索引](examples/README.md)。
+仓库带六个官方库示例——**官方库示例，非外部下游采用（official library examples, not external third-party adoption）**——译文都来自真实 GNU MO。六个示例都直接使用仓库已提交的 `.mo`，不需要安装 GNU `msgfmt` 就能运行；只有改过 `.po` 之后重新生成 `.mo`，或跑上面维护者回归里的再生校验时才需要它。逐项的模块归属、资产来源、目标支持与一键校验见[示例索引](https://github.com/LP-XXX/moonmo/blob/93554fdd0e908d71b395b144a73e55a681011305/examples/README.md)。
 
 ```sh
 moon run --target wasm-gc examples/demo        # 字节序、上下文、缺失与空译文、四语种复数、moonpug 模板
@@ -221,7 +221,7 @@ moon fmt --check
 - 上游真实目录：Sphinx、Spyder、Django 的 7 份 MO，76 条查询与 Python 零差异；
 - 变异测试：固定种子生成 3,000 个随机目录与 382,720 个变异体（96,000 + 286,720），三目标结果一致、零 panic。
 
-细节见[差分方法与摘要](docs/oracle-diff.md)、[互操作记录](interop/README.md)与[证据索引](docs/evidence-index.md)。
+细节见[差分方法与摘要](docs/oracle-diff.md)、[互操作记录](https://github.com/LP-XXX/moonmo/blob/93554fdd0e908d71b395b144a73e55a681011305/interop/README.md)与[证据索引](docs/evidence-index.md)。
 
 ## 性能
 
@@ -233,7 +233,7 @@ moon fmt --check
 
 原始数据与复现方法见[性能记录](docs/perf.md)与 [opt1 复测报告](docs/perf-opt1-2026-12-03.md)。
 
-T5 用隔离 AB/BA 对照单独量化了「查询前整串 ASCII 分类」这一机制：配对中位 **5.546632 ns/op**（10/10 同向），相对首次基线 22.497964 与确认基线 23.304284 ns/op，为 **24.65% / 23.80%** 的机制机会估计（不是上界）。轴 2 维持 `PENDING`：静默主机 W2/W4 复测、字符串域与未配对代理项契约、3% 护栏判据三项前置未闭合。[T5 画像](bench/current_profile/native_lookup_profile.md) · [设计决策](docs/DESIGN_DECISIONS.md)
+T5 用隔离 AB/BA 对照单独量化了「查询前整串 ASCII 分类」这一机制：配对中位 **5.546632 ns/op**（10/10 同向），相对首次基线 22.497964 与确认基线 23.304284 ns/op，为 **24.65% / 23.80%** 的机制机会估计（不是上界）。轴 2 维持 `PENDING`：静默主机 W2/W4 复测、字符串域与未配对代理项契约、3% 护栏判据三项前置未闭合。[T5 画像](https://github.com/LP-XXX/moonmo/blob/93554fdd0e908d71b395b144a73e55a681011305/bench/current_profile/native_lookup_profile.md) · [设计决策](docs/DESIGN_DECISIONS.md)
 
 ## GNU 与 Python 语义
 
@@ -257,7 +257,7 @@ bash scripts/verify_all.sh # Linux / macOS / Git Bash
 
 ## 文档
 
-[示例索引](examples/README.md) · [入门教程](docs/tutorial.md) · [API 参考](docs/api.md) · [评审验收记录](docs/submission-check.md) · [证据索引](docs/evidence-index.md) · [设计决策（ADR）](docs/DESIGN_DECISIONS.md) · [答辩笔记](docs/defense-notes.md) · [贡献指南](CONTRIBUTING.md) · [冻结规格](SPEC.md)
+[示例索引](https://github.com/LP-XXX/moonmo/blob/93554fdd0e908d71b395b144a73e55a681011305/examples/README.md) · [入门教程](docs/tutorial.md) · [API 参考](docs/api.md) · [评审验收记录](docs/submission-check.md) · [证据索引](docs/evidence-index.md) · [设计决策（ADR）](docs/DESIGN_DECISIONS.md) · [答辩笔记](docs/defense-notes.md) · [贡献指南](CONTRIBUTING.md) · [冻结规格](SPEC.md)
 
 ## 来源说明
 

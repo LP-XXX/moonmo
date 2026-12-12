@@ -17,7 +17,7 @@ translation, and a fallback to the source text.
 
 ## 1. Goal, workspace boundary and one-command rerun
 
-The consumer module lives at [../examples/consumer_check/main.mbt](../examples/consumer_check/main.mbt)
+The consumer module lives at [../examples/consumer_check/main.mbt](https://github.com/LP-XXX/moonmo/blob/93554fdd0e908d71b395b144a73e55a681011305/examples/consumer_check/main.mbt)
 (three files: `moon.mod`, `moon.pkg`, `main.mbt`), committed in this checkout
 but **not** listed in the publisher `moon.work`, and with no `moon.work` of its
 own in Git. A single command reproduces the whole verification:
@@ -27,7 +27,7 @@ python -B scripts/verify_consumer.py
 ```
 
 What that command does, in order (the implementation is
-[../scripts/verify_consumer.py](../scripts/verify_consumer.py)):
+[../scripts/verify_consumer.py](https://github.com/LP-XXX/moonmo/blob/93554fdd0e908d71b395b144a73e55a681011305/scripts/verify_consumer.py)):
 
 1. Creates a temporary directory outside the repository and refuses to run if
    the temporary directory or `--evidence-dir` resolves inside the checkout.
@@ -103,12 +103,12 @@ sources, `mo/`, `plural/`, the top-level notice and licence files and `!/docs/`
 `/docs/perf-round7-q4.md`). `moon package --list` therefore shows that the root
 archive contains **no** `fs/`, `adapters/moonpug/`, `examples/`, `scripts/` or
 `fixtures/`, so a reader of the published root archive alone cannot rebuild
-this consumer: [../examples/consumer_check/main.mbt](../examples/consumer_check/main.mbt),
-[../scripts/verify_consumer.py](../scripts/verify_consumer.py), `fixtures/` and
+this consumer: [../examples/consumer_check/main.mbt](https://github.com/LP-XXX/moonmo/blob/93554fdd0e908d71b395b144a73e55a681011305/examples/consumer_check/main.mbt),
+[../scripts/verify_consumer.py](https://github.com/LP-XXX/moonmo/blob/93554fdd0e908d71b395b144a73e55a681011305/scripts/verify_consumer.py), `fixtures/` and
 both adapter submodules come from a Git checkout.
 
 This document itself is new in the candidate commit and reaches the archive
-through `!/docs/` in [../.moonignore](../.moonignore). It is **not** claimed to
+through `!/docs/` in [../.moonignore](https://github.com/LP-XXX/moonmo/blob/93554fdd0e908d71b395b144a73e55a681011305/.moonignore). It is **not** claimed to
 be part of any previously published version; it appears in a root package built
 from this candidate commit onwards.
 
