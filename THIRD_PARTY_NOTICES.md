@@ -1,8 +1,29 @@
 # Translation asset notices
 
-moonmo's checked-in PO and MO fixtures are original project test data
-licensed under [Apache-2.0](LICENSE). Their sources and build procedure are
-listed in the [fixture README](https://github.com/LP-XXX/moonmo/blob/main/fixtures/README.md).
+The test messages and translations in moonmo's PO and MO fixtures were
+written for this project and are licensed under [Apache-2.0](LICENSE).
+The plural rules include verbatim upstream `Plural-Forms` header values.
+The [fixture inventory](https://github.com/LP-XXX/moonmo/blob/main/fixtures/README.md)
+maps the rules to their catalogs, including the original examples for
+which no external source was recorded.
+
+## Plural rule references
+
+| Fixture stems | Reference and attribution |
+| --- | --- |
+| `ru_variant`, `uk`, `pl_variant`, `ga` | GNU gettext-runtime, gettext-tools and GNU libiconv catalogs in the [gettext 1.0 and libiconv 1.19 distribution](https://github.com/mlocati/gettext-iconv-windows/releases/tag/v1.0-v1.19) |
+| `cy`, `mt`, `lt_book`, `cs_book`, `sk` | Babel Team, [Babel 2.16.0 plural table](https://github.com/python-babel/babel/blob/v2.16.0/babel/messages/plurals.py), [BSD-3-Clause](https://github.com/python-babel/babel/blob/v2.16.0/LICENSE) |
+| `is`, `mk`, `ar_book`, `lv`, `ro`, `sl_book`, `hr` | Sphinx team, [Sphinx 8.2.3 locale catalogs](https://github.com/sphinx-doc/sphinx/tree/v8.2.3/sphinx/locale), [BSD-2-Clause](https://github.com/sphinx-doc/sphinx/blob/v8.2.3/LICENSE.rst) |
+| `cy_day`, `tr_day` | [shared-mime-info 2.4 Welsh PO](https://sources.debian.org/src/shared-mime-info/2.4-5/po/cy.po/) and [GNU sed 4.2.2 Turkish PO](https://sources.debian.org/src/sed/4.2.2-4/po/tr.po/) |
+| `de_day`, `nl_day`, `fi_day`, `es_day`, `it_day`, `pt_day`, `br_day` | Buddies of Budgie, [budgie-desktop PO headers](https://github.com/BuddiesOfBudgie/budgie-desktop/tree/20e03f79b8f8ee9e7215b55dd4a397f3b4b3101a/po). These headers refer to the package license. See [LICENSE](https://github.com/BuddiesOfBudgie/budgie-desktop/blob/20e03f79b8f8ee9e7215b55dd4a397f3b4b3101a/LICENSE) and the [Breton header](https://github.com/BuddiesOfBudgie/budgie-desktop/blob/20e03f79b8f8ee9e7215b55dd4a397f3b4b3101a/po/br.po#L1-L22) for the five-slot rule. |
+
+The project uses these numeric rules as parser inputs. It does not import
+the upstream message catalogs or their translations. Upstream notices apply
+to the respective sources. The repository also records rule values in
+`plural/samples_test.mbt` via `scripts/plural_samples.py`. Version 0.1.2
+included this generated test in the root archive. The 0.1.3 packaging rules
+exclude it as well as the PO and MO fixtures. The repository still runs the
+full sample suite.
 
 ## MoonBit documentation review
 
@@ -20,9 +41,9 @@ of [moonbitlang/moonbit-docs](https://github.com/moonbitlang/moonbit-docs/tree/e
   creation date does not establish when each source passage was added.
   [Target PO header](https://github.com/moonbitlang/moonbit-docs/blob/e4a1be7ccb856ddae35d021ce61a6612730bba55/next/locales/zh_CN/LC_MESSAGES/language/introduction.po#L1-L19)
 
-We selected SPEC §6.3 branch 2. The reviewed evidence does not establish
+As recorded in [SPEC §6.3](SPEC.md), the reviewed evidence does not establish
 redistribution rights for the entire translated catalog. The repository
-therefore distributes only its own fixtures.
+therefore excludes this documentation catalog.
 
 To check a local copy of the upstream PO with GNU `msgfmt`, Python 3 and
 MoonBit installed, run the following from the moonmo repository.
@@ -66,7 +87,7 @@ the interoperability scripts accept their location as an external input.
 ## Module dependencies
 
 Direct dependencies are declared in the tracked module and package manifests.
-Each entry names a license file that actually exists in the resolved package.
+Each entry gives the basis for its license identification.
 
 | Manifest | Direct dependencies | Purpose | License basis |
 | --- | --- | --- | --- |
@@ -100,3 +121,71 @@ into the repository or the published package.
 | `libintl-8.dll` (Windows) and the host C library (Linux) | `scripts/gnu_diff_smoke.py` loads the installed `libintl-8.dll` through Python `ctypes` on Windows and uses the host C library on Linux | host system library terms | never copied or linked into the published artifacts |
 | Python standard library (3.13.5) | oracle comparison, fixture generation and automation scripts | Python Software Foundation License | development environment only |
 | Node.js 24.15.0 | `moon test --target js`, `moon build --target js` and the JavaScript example checks | upstream runtime license | development environment only |
+
+## Babel 2.16.0 notice
+
+```text
+Copyright (c) 2013-2024 by the Babel Team, see AUTHORS for more information.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions
+are met:
+
+ 1. Redistributions of source code must retain the above copyright
+    notice, this list of conditions and the following disclaimer.
+ 2. Redistributions in binary form must reproduce the above copyright
+    notice, this list of conditions and the following disclaimer in
+    the documentation and/or other materials provided with the
+    distribution.
+ 3. Neither the name of the copyright holder nor the names of its
+    contributors may be used to endorse or promote products derived
+    from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
+## Sphinx 8.2.3 notice
+
+```text
+License for Sphinx
+==================
+
+Unless otherwise indicated, all code in the Sphinx project is licenced under the
+two clause BSD licence below.
+
+Copyright (c) 2007-2025 by the Sphinx team (see AUTHORS file).
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+* Redistributions of source code must retain the above copyright
+  notice, this list of conditions and the following disclaimer.
+
+* Redistributions in binary form must reproduce the above copyright
+  notice, this list of conditions and the following disclaimer in the
+  documentation and/or other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```

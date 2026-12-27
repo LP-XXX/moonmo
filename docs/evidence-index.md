@@ -1,5 +1,11 @@
 # moonmo 评审证据索引
 
+根模块 `LP-XXX/moonmo` 源码版本为 `0.1.3`。核对[注册表版本](https://mooncakes.io/api/v0/manifest/LP-XXX/moonmo)和 [main 分支 CI](https://github.com/LP-XXX/moonmo/actions/workflows/ci.yml?query=branch%3Amain) 时，请按提交 SHA 查看对应运行的 `moonc` 版本与四目标测试结果。 [安装与演示](../README.md)
+
+## 2026-12 历史记录
+
+以下结果按当时版本归档，测试数、工具链和发布状态均对应所列提交。
+
 2026 年 12 月 3 日北京时间快照。后续维护者回复、复验和归档补证按实际日期增补。[申报事实核对包](https://github.com/LP-XXX/moonmo/blob/93554fdd0e908d71b395b144a73e55a681011305/DECLARATION-FACTS.md)
 
 ## 被测版本与编译、回归结果

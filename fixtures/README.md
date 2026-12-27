@@ -2,7 +2,11 @@
 
 All messages and translations here were written for moonmo and are licensed under [Apache-2.0](../LICENSE). The GNU catalogs identify this project as `moonmo 0.1.0`. Historical byte-level and mutation results use the catalog headers at their recorded commits.
 
-The five original PO files cover English, Chinese, French, Russian and Polish. Each contains a UTF-8 message with an emoji, two meanings of “Open”, plain and contextual plurals, and an untranslated key. GNU msgfmt omits that untranslated key from its MO output.
+## Plural rule sources
+
+The initial eleven fixtures (`en`, `zh`, `fr`, `ru`, `pl`, `ar`, `cs`, `ja`, `ko`, `lt`, `sl`) use common gettext examples. Their original fixture records do not identify an upstream file for each formula. The tables below document the 25 additional rule sources. See [third-party notices](../THIRD_PARTY_NOTICES.md) for the upstream references and attribution.
+
+The five initial PO files cover English, Chinese, French, Russian and Polish. Each contains a UTF-8 message with an emoji, two meanings of “Open”, plain and contextual plurals, and an untranslated key. GNU msgfmt omits that untranslated key from its MO output.
 
 Six further PO fixtures (ar, cs, ja, ko, lt, sl) isolate plain and contextual plural entries. Each rule has 27 boundary samples covering every slot. Arabic translations label the six categories so a wrong index is visible.
 
@@ -29,7 +33,11 @@ Nine day catalogs query ordinary and contextual translations in all three layout
 
 The numerical assertions check the index even when two slots have the same translation. The fixture unit vocabulary was checked against the long duration-day patterns. [Unicode CLDR 46.1 unit data](https://github.com/unicode-org/cldr-json/tree/46.1.0/cldr-json/cldr-units-full/main)
 
-The headers identify the gettext conventions exercised here. Catalogs for a given language can use different formulas. Only the rules were taken from those sources. The fixture translations are original.
+The 25 listed `Plural-Forms` values match the reference headers after joining PO continuation lines or formatting the Babel slot count and expression. In particular, `br_day` uses the Breton formula verbatim. The test messages and translations were written for moonmo.
+
+`scripts/plural_samples.py` reads 35 of the 36 little-endian MO files (all except `zh`) and writes the rule values and sampled indices to `plural/samples_test.mbt`. Run `python -B scripts/plural_samples.py --check` to reproduce this comparison. The 0.1.3 root archive excludes that generated test and the fixtures. Run the full suite from a Git checkout.
+
+## Regeneration
 
 Regenerate from the repository root with `python scripts/build_fixtures.py` or pass `--msgfmt PATH`. The committed `mo/<locale>_{le,be,nohash}.mo` were compiled directly by **GNU gettext-tools 1.0**. LE and BE include GNU hash tables. The nohash variant is little-endian.
 

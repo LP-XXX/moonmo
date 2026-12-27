@@ -5,52 +5,45 @@
 
 [English](README-en.md)
 
-`moonmo` 是一个用纯 MoonBit 编写的 GNU gettext `.mo` **运行时**：加载编译好的 MO 目录，查询普通、上下文和复数译文。它只做运行时，不做 PO 解析和编译工具链。本项目为独立实现，依据 GNU gettext 的公开格式规范与可观察行为编写；同生态的 `YanFangNie/moongettext` 是包含 PO 工具链的完整工具包，两者定位不同，下文的互操作与性能数据均与它实测对照得出。
+`moonmo` 用纯 MoonBit 加载 GNU gettext `.mo` 目录，按消息、上下文和数量查译文。核心没有第三方依赖。`mo` 解析字节，`plural` 计算复数槽位，`Catalog` 负责查找和回退。Python 仅用于测试与基准，脚本体积会影响 GitHub 的主语言统计。运行时和演示都不需要 Python。
 
-根模块可用版本见 [Mooncakes](https://mooncakes.io/docs/LP-XXX/moonmo)。用 `moon tree --json` 核对实际版本与来源。`fs` 和 `adapters/moonpug` 通过本地工作区使用。
+## 运行仓库演示
 
-## 范围与不做的事
-
-做：解析 GNU MO revision 0.0（大端、小端），加载期严格校验，普通、上下文与复数查询及源文回退，`try_*` 区分「未收录」与「显式空译文」，独立实现的 `Plural-Forms` 词法、语法与求值，另有两个可选适配包（文件加载、moonpug 回调）。核心只接受 `Bytes`，不读文件、不看环境变量。
-
-不做：不解析 PO，不替代 GNU msgfmt 或任何 PO→MO 编译器；不支持 MO 以外的格式（JSON、XLIFF 等）；不内置 ICU/CLDR 复数表——复数语义只来自目录头部的 `Plural-Forms`；不做语言协商、locale 路径约定或翻译内容管理，这些属于调用方与 `fs` 包；没有浏览器或前端运行时承诺——本项目只在 MoonBit 的 native、wasm、wasm-gc 与 Node.js 24 的 js 后端上验证，Wasm 产物由 moonrun 或宿主加载，未在浏览器中验证。
-
-## 三种运行入口
-
-三条入口互不依赖。依赖列是跑通该入口的必须条件；预期输出只列标准输出；失败条件指应当停下排查的情形。
-
-| 入口 | 依赖与平台 | 命令 | 预期输出 | 失败条件 |
-| --- | --- | --- | --- | --- |
-| ① 评委最短演示 | MoonBit 工具链（本文实测 `moon 0.1.20261126`）；不需要 Python、GNU gettext 或 Node；能跑 native 或 wasm-gc 的平台均可 | `moon run --target wasm-gc examples/demo` | `[1/6]` 至 `[4/6]` 四段，其中含 `PASS: missing falls back; an empty hit stays empty` 与 `PASS: the compiled template followed the active catalog`；退出码 0 | 工具链缺失或版本不符；首次解析依赖时既无注册表也无本地缓存；任一 `PASS` 行缺失 |
-| ② 独立消费者接入 | MoonBit 工具链；注册表路线需要 mooncakes.io 可达或本机已有缓存，本地路线需要本仓库检出 | 见下一节的两条路线 | `Open` 与 `true`；本地路线的 `moon tree` 要在消费者成员目录内执行（`cd myapp && moon tree` 或 `moon -C myapp tree`），输出 `LP-XXX/moonmo -> LP-XXX/moonmo@0.1.2 (local …)` | `moon add` 解析不到版本；`moon.work` 成员路径写错（报 `failed to resolve workspace member` 或 `Failed to find moon.mod`）；`moon.mod` 未声明带版本的模块导入（报 `containing module is not imported`）；`moon.pkg` 未声明 `LP-XXX/moonmo` 导入 |
-| ③ 维护者快速回归 | MoonBit 工具链；`scripts/oracle_diff.py` 只需 Python 3（缺失时该步降级为 `SKIP` 并明示），不需要 GNU msgfmt；脚本只跑 native、wasm、wasm-gc 三个目标，不含 js、互操作矩阵与 GNU 差分冒烟（完整命令见下文「维护者完整回归」） | `bash scripts/verify_all.sh` 或 `.\scripts\verify_all.ps1` | 最后一行以 `SUMMARY: 6/6 steps PASS` 开头 | 任一 `moon` 命令退出码非零；native 与 wasm-gc 的查询输出文件不一致；Python 可用但实时差分非零 |
-
-### 独立消费者接入
-
-注册表路线，从空项目开始：
+使用 `moonc >= 1.0.0-rc3`。首次运行需能下载演示依赖 moonpug 或已有缓存。无需安装 GNU gettext 或 Node.js。
 
 ```sh
-moon new myapp && cd myapp
-moon add LP-XXX/moonmo          # 默认解析，指定版本时使用 LP-XXX/moonmo@0.1.2
+git clone https://github.com/LP-XXX/moonmo.git
+cd moonmo
+moon run --target wasm-gc examples/demo
 ```
 
-本地路线消费未发布的检出：把检出目录写进消费者的 `moon.work`（`members` 里的路径相对 `moon.work` 文件本身，消费者不放在检出旁边时按实际层级改写）。模块同时是工作区成员时，按本地源码解析（版本号本身不影响结果，但主版本号仍须合规，见下文）：
+演示执行第 1 至 4 步。第 2 步中，同一个 `Open` 随上下文得到两种译文。
 
 ```text
-members = ["./myapp", "../moongettext", "../moongettext/fs"]
+menu / Open -> Ouvrir la carte
+status / Open -> Carte ouverte
 ```
 
-两条路线都要写两层导入，缺一层就编译不过：`moon.mod` 的模块导入，加上消费者包的 `moon.pkg` 包导入（只写后者会报 `Import LP-XXX/moonmo/... exists in global environment, but its containing module is not imported by ...`）。注册表路线的 `moon add` 会替你写好 `moon.mod`；本地路线要自己写，`import` 只接受带版本的写法（`moon.mod only supports versioned registry dependencies in import`），版本本身在成员解析下不影响结果（写 `0.2.0` 也跑得通），但主版本号仍要合规：写 `9.9.9` 会被拒绝（`requires a /v9 suffix`）。
+## 独立消费者接入
 
-```text
-// myapp/moon.mod
-import {
-  "LP-XXX/moonmo@0.1.2",
-  "LP-XXX/moonmo/fs@0.1.1",   // 只有要用文件适配器时才需要这一行
-}
+仓库根模块与下方安装示例均对应 [Mooncakes **0.1.3**](https://mooncakes.io/api/v0/manifest/LP-XXX/moonmo/0.1.3)。与 0.1.2 相比，0.1.3 隐藏了 `Catalog` 的内部表示，修复了 rc3 严格检查警告，并逐条校验重复的 `Content-Type`。查看 [Mooncakes](https://mooncakes.io/docs/LP-XXX/moonmo) 可用版本，用 `moon tree` 确认实际解析结果。
+
+### 从注册表安装
+
+在仓库和其他工作区之外新建应用。`moon add` 会自动写入 `myapp/moon.mod`。
+
+```sh
+moon new myapp
+cd myapp
+moon add LP-XXX/moonmo
+moon tree
 ```
 
-再编译运行：
+本版预期显示 `LP-XXX/moonmo@0.1.3`，来源为注册表。
+
+### 运行最小示例
+
+保留应用的 `moon.mod`。将 **根包** `myapp/moon.pkg` 的内容替换为下方第一段，在同目录新建或替换 `main.mbt`，写入第二段。模板自带的 `cmd/main` 是另一个包，保持原样。
 
 ```moonbit
 // myapp/moon.pkg
@@ -69,67 +62,22 @@ fn main {
 }
 ```
 
+在 `myapp` 目录运行根包。
+
+```sh
+moon run --target wasm-gc .
+```
+
+空目录中的消息会回退到源文，严格查询返回 `None`。预期输出为两行。
+
 ```text
 Open
 true
 ```
 
-注册表路线拿不到 `fs`：它和 `adapters/moonpug` 一样没有单独发布，`moon add LP-XXX/moonmo/fs` 报 `Module LP-XXX/moonmo/fs not found in registry`。根包只接受 `Bytes`，所以注册表路线要让真实目录跑起来，得把 `.mo` 字节嵌进程序（`Catalog::from_bytes`）或用你自己的文件读取 API 读成 `Bytes`；上面那个程序用 `Catalog::empty()`，只演示源文回退。
+### 法语上下文查询（函数片段）
 
-**分发边界**：根模块的归档只由根目录 `.moonignore` 决定，放行根包源码、`mo/`、`plural/`、`docs/`、README、CONTRIBUTING、SPEC、CHANGELOG、许可证与第三方来源核查；`fs` 和 `adapters/moonpug` 各自是独立模块，未单独发布到注册表，只能从检出按工作区成员引入，根包归档里没有它们；`examples/`、`fixtures/`、`bench/`、`scripts/` 同样不进归档。核对办法是 `moon package --list`，它只列出将被写入归档的文件。
-
-### 维护者完整回归
-
-`scripts/verify_all.sh`（或 `.ps1`）是三目标的快速六步回归入口：依次运行演示程序、用 native 与 wasm-gc 各生成一份完整查询输出并逐字节比较、再跑 native、wasm、wasm-gc 三套测试，最后在 Python 3 可用时运行 `scripts/oracle_diff.py --check` 实时差分（脚本本身不调用 `msgfmt`）。它不覆盖 js 目标、互操作矩阵与 GNU 差分冒烟，不能替代维护者完整回归。逐项命令：
-
-```bash
-moon test --target native
-moon test --target wasm
-moon test --target wasm-gc
-moon check --deny-warn       # 四个目标也可分别加 --target
-moon fmt --check
-```
-
-完整维护者回归在快速回归之上还要跑 js 目标、互操作矩阵、GNU 差分冒烟与六示例校验，另需 Node.js 24 与 GNU msgfmt（`verify_examples.py --no-msgfmt` 两者都不需要）：
-
-```bash
-moon test --target js                 # 需要 Node.js 24
-python -B interop/verify_interop.py   # 互操作矩阵
-python -B scripts/gnu_diff_smoke.py   # GNU 差分冒烟，需要 GNU msgfmt
-python -B bench/audit.py              # 文档相对链接与断言一致性审计
-python -B scripts/verify_examples.py --no-msgfmt       # 六示例全文输出断言，不需要 msgfmt
-python -B scripts/verify_examples.py --msgfmt msgfmt   # 临时目录再生 .mo 后重跑，译义输出须与上一条一致
-```
-
-`verify_examples.py` 的两条命令见[示例索引](https://github.com/LP-XXX/moonmo/blob/93554fdd0e908d71b395b144a73e55a681011305/examples/README.md)：前者用仓库已提交的 `.mo` 跑完全部用例、逐字符比对完整标准输出，后者在系统临时目录里复制一份检出，用 `msgfmt` 从 `.po` 重新编译目录后再跑一遍。它不写仓库里的任何文件，跑完 `git status --porcelain` 仍为空。
-
-## 主要功能
-
-- 读取 MO revision 0.0，大端、小端均可；核心只接受 `Bytes`，不依赖文件系统；
-- `gettext`、`pgettext`、`ngettext`、`npgettext` 四类查询，另有 `try_*` 系列区分「未收录」与「显式空译文」；
-- 独立实现的 `Plural-Forms` 词法、语法与求值，不外包给宿主语言；
-- 加载期严格校验（偏移、排序、字符集、复数槽位等），出错给出具体错误类型，不静默吞掉；
-- 只接受 UTF-8，或未声明编码的纯 7-bit ASCII 目录；
-- 核心包零依赖；另提供文件加载包 `LP-XXX/moonmo/fs` 与模板引擎 moonpug 的适配包 `LP-XXX/moonmo/adapters/moonpug`，两者都是独立模块；
-- native、wasm、wasm-gc、js 四个后端均通过同一套 143 项测试（js 需 Node.js 24）；
-
-## 安装
-
-```bash
-moon add LP-XXX/moonmo
-```
-
-在使用该包的 `moon.pkg` 中加入：
-
-```moonbit
-import {
-  "LP-XXX/moonmo",
-}
-```
-
-## 最小示例
-
-以下函数接受调用方提供的法语 MO 字节，返回带上下文的译文。传入 `fixtures/mo/fr_le.mo` 会得到 `Ouvrir la carte`：
+已有 `Bytes` 时，可以把下面的函数加到 `main.mbt`。它需要由 `main` 调用。字节可以来自应用自己的文件读取接口，也可以嵌入仓库中的 [fr_le.mo](https://github.com/LP-XXX/moonmo/blob/main/fixtures/mo/fr_le.mo)。该文件不随注册表包分发。
 
 ```moonbit
 fn menu_label(bytes : Bytes) -> String raise @moonmo.GettextError {
@@ -138,11 +86,61 @@ fn menu_label(bytes : Bytes) -> String raise @moonmo.GettextError {
 }
 ```
 
-运行环境能读文件时，也可用 `fs` 模块的 `load_catalog_from_file(path)`。注意 `fs` 与 `adapters/moonpug` 是独立模块、未单独发布到注册表，只能在检出里按上文「独立消费者接入」的本地路线引入。只想先看效果，运行 `moon run --target wasm-gc examples/demo`，即上文「评委最短演示」。
+要复现法语译文，把 `fixtures/mo/fr_le.mo` 复制到 `myapp/fr_le.mo`，在根包 `moon.pkg` 末尾追加以下嵌入规则。
+
+```moonbit
+rule(
+  name: "embed-fr",
+  command: ":embed --binary --name fr -i $input -o $output",
+)
+
+dev_build(
+  rule: "embed-fr",
+  input: "fr_le.mo",
+  output: "fr_generated.mbt",
+)
+```
+
+保留 `menu_label`，将原来的 `fn main` 替换为下方入口。再次运行 `moon run --target wasm-gc .` 会打印 `Ouvrir la carte`。
+
+```moonbit
+fn main {
+  println(try! menu_label(fr))
+}
+```
+
+### 改用本地源码
+
+这条路线跳过 `moon add`。在同一个空目录下分别运行 `git clone https://github.com/LP-XXX/moonmo.git` 和 `moon new myapp`。在两个目录的共同父目录新建 `moon.work`，路径相对于该文件。若检出目录改过名，请相应替换 `moonmo`。
+
+```text
+members = ["./myapp", "./moonmo", "./moonmo/fs"]
+```
+
+保留 `myapp/moon.mod` 中的 `name`、`version` 等已有字段，追加以下模块导入。已有 `import` 块时合并条目。最后一项仅在使用文件适配器时需要。
+
+```text
+import {
+  "LP-XXX/moonmo@0.1.3",
+  "LP-XXX/moonmo/fs@0.1.1",
+}
+```
+
+进入 `myapp` 运行 `moon tree`，应看到本地的 `LP-XXX/moonmo@0.1.3` 和 `LP-XXX/moonmo/fs@0.1.1`（若已导入），来源为 `local`。再按上面的最小示例设置根包并运行。使用 `fs` 时，另在 `moon.pkg` 中导入 `"LP-XXX/moonmo/fs"`，调用 `@fs.load_catalog_from_file(path)`。
+
+`fs` 和 `adapters/moonpug` 是工作区模块，未单独发布。根模块归档包含核心源码、单元测试和文档，未包含适配器、示例、夹具、35 项生成的复数规则样例测试及维护和基准脚本。在仓库根目录用 `moon package --list` 核对文件。
+
+## 范围与错误处理
+
+`Catalog::from_bytes` 读取大端和小端的 GNU MO revision 0.0，加载时校验偏移、键顺序、字符集和复数声明语法。仅支持 UTF-8，未声明字符集时仅接受纯 7 位 ASCII。任一 `Content-Type` 声明非 UTF-8 都会导致加载失败。
+
+复数规则取自 `Plural-Forms`，缺省时使用两槽规则 `n != 1`。条目缺槽仍可加载。只有在查询选中缺失的槽时，`try_ngettext_checked` 或 `try_npgettext_checked` 才会报 `PluralFormOutOfRange`。`ngettext` 和 `npgettext` 遇到该错误时回退到源文。
+
+核心只接收 `Bytes`，不读取文件或环境变量。请用外部工具编译 PO，由应用选择语言和目录路径。Wasm 通过 moonrun 验证，未验证浏览器。
 
 ## 示例程序
 
-仓库带六个官方库示例——**官方库示例，非外部下游采用（official library examples, not external third-party adoption）**——译文都来自真实 GNU MO。六个示例都直接使用仓库已提交的 `.mo`，不需要安装 GNU `msgfmt` 就能运行；只有改过 `.po` 之后重新生成 `.mo`，或跑上面维护者回归里的再生校验时才需要它。逐项的模块归属、资产来源、目标支持与一键校验见[示例索引](https://github.com/LP-XXX/moonmo/blob/93554fdd0e908d71b395b144a73e55a681011305/examples/README.md)。
+仓库提供六个示例，均可使用已提交的 MO 直接运行。资产来源和支持的目标见[示例索引](https://github.com/LP-XXX/moonmo/blob/main/examples/README.md)。
 
 ```sh
 moon run --target wasm-gc examples/demo        # 字节序、上下文、缺失与空译文、四语种复数、moonpug 模板
@@ -191,18 +189,33 @@ flowchart LR
     catalog --> plural["plural · 词法、语法与求值"]
 ```
 
-## 验证
+## 维护者完整回归
+
+在仓库根目录运行 `bash scripts/verify_all.sh` 或 `.\scripts\verify_all.ps1` 快速回归，需要可用的 native C 工具链。脚本执行演示，再完成第 5、6 步，逐字节比较 native 和 wasm-gc 查询输出并测试 native、wasm、wasm-gc。成功时摘要以 `SUMMARY: 6/6 steps PASS` 开头。请同时检查末尾的 `live Oracle: PASS`。没有 Python 3 时实时差分会显示 `live Oracle: SKIP`。
+
+完整回归另含根目录检查、构建、JS 测试、互操作矩阵、GNU 差分和示例输出校验。CI 使用 Python 3.13、Node.js 24 和 GNU gettext（`msgfmt` 在 PATH 中）。GNU 冒烟测试在 Ubuntu 上需要 `sudo locale-gen de_DE.UTF-8`，在 Windows 上默认从 `msgfmt` 所在目录加载 `libintl-8.dll`。
 
 ```bash
+moon check --deny-warn
+moon fmt --check
+moon build --target native
+moon build --target js
 moon test --target native
 moon test --target wasm
 moon test --target wasm-gc
 moon test --target js
-moon check --deny-warn
-moon fmt --check
+python -B interop/verify_interop.py matrix --msgfmt msgfmt
+python -B scripts/gnu_diff_smoke.py --smoke
+python -B scripts/verify_examples.py --no-msgfmt
+python -B scripts/verify_examples.py --msgfmt msgfmt
+python -B bench/audit.py
 ```
 
-结果（2026-12-09，在 `01363d4` 的干净工作区复测；该提交是本轮文档更新的基线）：
+两条示例校验命令分别检查入库目录和在临时目录用 `msgfmt` 重编的目录。`bench/audit.py` 离线核对跟踪文档中的相对链接和本地 Git 引用，不访问外链或执行示例。请在有完整 Git 历史的检出中运行。
+
+## 验证
+
+以下为 2026-12-09 在 `01363d4` 干净工作区的历史结果。当前提交见 [CI](https://github.com/LP-XXX/moonmo/actions/workflows/ci.yml)。
 
 | 目标 | 测试 | 其中五个公共包 | 查询输出 |
 | --- | --- | --- | --- |
@@ -211,9 +224,7 @@ moon fmt --check
 | wasm-gc | 143/143 | 114 | 17,646 行 |
 | js（Node.js 24） | 143/143 | 114 | 17,646 行 |
 
-统计口径：143 是整个工作区的全部测试，按包分为根包 27、`mo` 23、`plural` 55、`fs` 2、`adapters/moonpug` 7、`fixtures` 24、`fs/oracle` 1、`examples` 4。114 只数五个公共包（前五项之和），与外部引用「公共包通过数」时的口径一致——所以工作区总数 143 和公共包数 114 不是同一个数字，差在 `fixtures`、`fs/oracle` 与 `examples` 这些不进归档的包。四个目标的数量完全相同，没有只在某个后端运行的测试。
-
-查询输出一列用 `moon run --target native fs/oracle -- fixtures <out.json>` 得到；native 与 wasm-gc 两份文件逐字节相同（1,751,652 字节），本轮实测；wasm 与 js 的行数取自同一基线的完整门禁记录。
+143 项指仓库工作区测试。根包 27、`mo` 23、`plural` 55、`fs` 2、`adapters/moonpug` 7，五个公共包共 114 项。另有 `fixtures` 24、`fs/oracle` 1 和 `examples` 4。native 与 wasm-gc 的查询输出逐字节一致（1,751,652 字节）。
 
 同一基线的门禁还核对了以下项目：
 
@@ -233,36 +244,20 @@ moon fmt --check
 
 原始数据与复现方法见[性能记录](docs/perf.md)与 [opt1 复测报告](docs/perf-opt1-2026-12-03.md)。
 
-T5 用隔离 AB/BA 对照单独量化了「查询前整串 ASCII 分类」这一机制：配对中位 **5.546632 ns/op**（10/10 同向），相对首次基线 22.497964 与确认基线 23.304284 ns/op，为 **24.65% / 23.80%** 的机制机会估计（不是上界）。轴 2 维持 `PENDING`：静默主机 W2/W4 复测、字符串域与未配对代理项契约、3% 护栏判据三项前置未闭合。[T5 画像](https://github.com/LP-XXX/moonmo/blob/93554fdd0e908d71b395b144a73e55a681011305/bench/current_profile/native_lookup_profile.md) · [设计决策](docs/DESIGN_DECISIONS.md)
-
 ## GNU 与 Python 语义
 
-GNU msgfmt 编译原创 PO 时，空的未翻译项会从 MO 中消失。若 MO 保留了长度为零的译文，`try_gettext` 返回 `Some("")`，便捷 API 也返回空串；只有缺失、或便捷复数查询遇到求值错误时才回退，源文复数按 `n == 1` 选单数。普通查询命中复数条目时，本库按 Python 取 `plural(1)` 的槽位（GNU libintl 取槽 0），该索引无效或缺槽时尝试槽 0。完整约定见[冻结规格](SPEC.md)。
+GNU msgfmt 编译 PO 时，空的未翻译项会从 MO 中消失。若 MO 保留了长度为零的译文，`try_gettext` 返回 `Some("")`，便捷 API 也返回空串；缺失、便捷复数查询求值失败或缺槽时回退，源文复数按 `n == 1` 选单数。普通查询命中复数条目时，本库按 Python 取 `plural(1)` 的槽位（GNU libintl 取槽 0），该索引无效或缺槽时尝试槽 0。完整约定见[冻结规格](SPEC.md)。
 
 要核验自己的目录，可运行 `python scripts/verify_external_mo.py --mo /path/to/catalog.mo`（PO 用 `--po`），脚本在临时目录逐项核对，外部翻译资产留在本机。
 
 ## 参赛与评审
 
-本项目是 MoonBit 黑客松 2026 年 12 月赛季参赛项目。评委最短演示就是 `moon run --target wasm-gc examples/demo`，不依赖 Python、GNU gettext 或 Node。一页评审摘要、验收脚本与全部证据（提交 SHA、CI、基准原始数据、外部邀约记录）汇总在[证据索引](docs/evidence-index.md)。维护者一条命令跑完六步验收，实时差分要算作 PASS 需要 Python 3.13（互操作矩阵与 GNU 差分冒烟另需 GNU msgfmt）：
-
-```powershell
-.\scripts\verify_all.ps1   # Windows
-```
-
-```bash
-bash scripts/verify_all.sh # Linux / macOS / Git Bash
-```
-
-成功时最后一行以 `SUMMARY: 6/6 steps PASS` 开头。已向 MoPress、HexEditor、tokencalc-mbt 三个真实项目发出最小迁移邀约（见证据索引），并在 [YanFangNie/moongettext #2](https://github.com/YanFangNie/moongettext/issues/2#issuecomment-7376408526) 分享了互操作矩阵。
+本项目参加 MoonBit 黑客松 2026 年 12 月赛季。评审摘要、历史 CI、基准数据和交流记录见[证据索引](docs/evidence-index.md)。
 
 ## 文档
 
 [示例索引](https://github.com/LP-XXX/moonmo/blob/93554fdd0e908d71b395b144a73e55a681011305/examples/README.md) · [入门教程](docs/tutorial.md) · [API 参考](docs/api.md) · [评审验收记录](docs/submission-check.md) · [证据索引](docs/evidence-index.md) · [设计决策（ADR）](docs/DESIGN_DECISIONS.md) · [答辩笔记](docs/defense-notes.md) · [贡献指南](CONTRIBUTING.md) · [冻结规格](SPEC.md)
 
-## 来源说明
+## 来源说明与许可证
 
-格式、复数表达式与参考查询行为分别依据 GNU gettext 手册与 Python 标准库；本项目未复制 GNU gettext 或其他现有实现的代码。[GNU MO 格式](https://www.gnu.org/software/gettext/manual/html_node/MO-Files.html) · [GNU 复数形式](https://www.gnu.org/software/gettext/manual/html_node/Plural-forms.html) · [Python gettext](https://docs.python.org/3/library/gettext.html)
-
-## 许可证
-
-项目代码和入库的 PO/MO 测试资产采用 [Apache-2.0](LICENSE)。上游版本、文件路径与核查决定见[第三方来源核查](THIRD_PARTY_NOTICES.md)。
+本项目依据 [GNU MO 格式](https://www.gnu.org/software/gettext/manual/html_node/MO-Files.html)、[GNU 复数形式](https://www.gnu.org/software/gettext/manual/html_node/Plural-forms.html)和 [Python gettext](https://docs.python.org/3/library/gettext.html) 的可观察行为独立实现运行时。项目代码及自行编写的测试消息和译文采用 [Apache-2.0](LICENSE)。测试用复数规则的来源和许可依据见[第三方来源说明](THIRD_PARTY_NOTICES.md)。

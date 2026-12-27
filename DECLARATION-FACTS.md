@@ -1,6 +1,10 @@
 # moonmo 申报事实核对包
 
-## 12/03 新增或变更
+根模块 `LP-XXX/moonmo` 源码版本为 `0.1.3`。核对[注册表版本](https://mooncakes.io/api/v0/manifest/LP-XXX/moonmo)和 [main 分支 CI](https://github.com/LP-XXX/moonmo/actions/workflows/ci.yml?query=branch%3Amain) 时，请按提交 SHA 查看对应运行的 `moonc` 版本与四目标测试结果。
+
+核心目录解析、查询和复数求值由纯 MoonBit 实现，只依赖标准库。Python 用于测试、夹具生成和基准。检出仓库后可直接运行 `moon run --target wasm-gc examples/demo`，无需 Python。协作分工见 [SPEC](SPEC.md)。
+
+## 2026-12-03 历史记录
 
 | 事实 | 性质或状态 | 证据入口 | 核对时间（北京时间） |
 | --- | --- | --- | --- |
@@ -36,10 +40,3 @@
 | T10 收口：增量合规审计覆盖 `aa0351c..dce9c39` 的 28 条路径；根包在 `a50d54d` 实测 51 文件（根 16、`docs/` 14、`mo/` 9、`plural/` 12） | `python -B bench/audit.py` 退出 0；7 份上游 MO 与 MoonBit 文档 PO 分开判定 | [第三方声明](THIRD_PARTY_NOTICES.md) · [变更记录](CHANGELOG.md) |
 | 版本状态：根包 `0.1.0` 已上架且有 `v0.1.0` 标签；`0.1.1` 已上架 Mooncakes（升版提交 `a6e2ab9`），本地与 `origin` 均无 `v0.1.1` 标签 | 如实记录，不补造标签、不推定发布提交 | [变更记录](CHANGELOG.md) |
 | 三个区间口径：提升轮 `aa0351c..a50d54d` 为 16 个提交、29 个路径；T10 台账覆盖 `aa0351c..dce9c39` 为 28 个路径；51 文件是 T10 在 `a50d54d` 的根包实测 | 三者不得混用；51 不是 T11 候选的固定值 | [证据索引](docs/evidence-index.md#t11-净增量对照aa0351ca50d54d) |
-
-## 用户待办
-
-- [ ] 标准⑥：由参赛者本人确认并解释本项目（不接受代理签收）。
-- [ ] 飞书报名表填新仓 moonmo。
-- [ ] 赛事群昵称改为 LP-XXX。
-- [ ] 本人手写一页申报书。

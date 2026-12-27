@@ -5,6 +5,7 @@
 !/*.mbt
 !/mo/
 !/plural/
+/plural/samples_test.mbt
 !/README.md
 !/README-en.md
 !/LICENSE

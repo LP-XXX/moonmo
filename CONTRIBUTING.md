@@ -8,18 +8,21 @@ cd moonmo
 moon version --all
 ```
 
-复核尚未推送的本地提交时，在原仓库根目录执行 `git clone . ../moonmo-check`，然后进入该副本。开发需要 MoonBit 和可用的 Native C 工具链。第一次解析工作区依赖需要访问 MoonBit 注册表或使用已有缓存。实时差分脚本使用 Python 3 标准库。仅重新编译 PO 时需要 GNU msgfmt，性能脚本另用 psutil。
+复核尚未推送的本地提交时，在原仓库根目录执行 `git clone . ../moonmo-check`，然后进入该副本。开发使用 `moonc >= 1.0.0-rc3` 和可用的 native C 工具链。第一次解析工作区依赖需要访问 MoonBit 注册表或使用已有缓存。CI 使用 Python 3.13 和 Node.js 24。重新编译 PO、互操作矩阵与 GNU 差分冒烟需要 GNU msgfmt，环境要求见 [README](README.md#维护者完整回归)。性能脚本另用 psutil。
 
 ## 构建与测试
 
-在仓库根目录执行以下命令。三种后端运行相同的核心测试、示例测试和入库黄金断言。
+在仓库根目录执行以下命令。四个后端运行相同的工作区测试。
 
 ```sh
+moon check --deny-warn
+moon fmt --check
+moon build --target native
+moon build --target js
 moon test --target native
 moon test --target wasm
 moon test --target wasm-gc
-moon check --deny-warn
-moon fmt --check
+moon test --target js
 ```
 
 ## 复现差分结果

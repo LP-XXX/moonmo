@@ -1,5 +1,11 @@
 # moonmo 评审验收记录
 
+根模块 `LP-XXX/moonmo` 源码版本为 `0.1.3`。核对[注册表版本](https://mooncakes.io/api/v0/manifest/LP-XXX/moonmo)和 [main 分支 CI](https://github.com/LP-XXX/moonmo/actions/workflows/ci.yml?query=branch%3Amain) 时，请按提交 SHA 查看对应运行的 `moonc` 版本与四目标测试结果。 [安装与演示](../README.md)
+
+## 2026-12 历史记录
+
+以下结果按当时版本归档，测试数、工具链和发布状态均对应所列提交。
+
 轮 6 本地参赛 CODE_SHA 为 `0056b627e4c9828c79dff291a16f2212df0377cf`。[轮 6 同 SHA 复验与五命令入口](polish6-baseline.md)
 
 以下各节归档轮 5 的原始计时、提交数、旧代码基线和旧测试数。第 3 节另保存改名后可复用的独立消费者源码。

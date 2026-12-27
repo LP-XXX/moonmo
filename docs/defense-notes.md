@@ -30,7 +30,7 @@
 
 加载目录时，词法器读出整数、变量和运算符，递归下降解析器按优先级建立 AST。由紧到松依次为原子和括号、一元 `!`、乘除余、加减、关系比较、相等比较、逻辑与、逻辑或、三元条件。同级二元算符左结合。三元右结合，例如 `a ? b : c ? d : e` 的后半段是一棵完整的条件子树（字母在这里表示子表达式）。
 
-求值器使用跨目标位宽一致的 UInt64。以 `n != 0 && 10 / n > 1` 为例，n 为 0 时直接得到假；`?:` 也只访问选中的分支。解析的嵌套与树高上限是 64，求值每次最多访问 4,096 个节点。严格查询分别报告除零、索引超出 nplurals、合法索引对应的译文槽缺失。缺少复数声明时使用 `n != 1`；声明本身有语法错误会导致加载失败。[解析器](../plural/parser.mbt) · [求值器](../plural/eval.mbt) · [语言采样](../plural/samples_test.mbt)
+求值器使用跨目标位宽一致的 UInt64。以 `n != 0 && 10 / n > 1` 为例，n 为 0 时直接得到假；`?:` 也只访问选中的分支。解析的嵌套与树高上限是 64，求值每次最多访问 4,096 个节点。严格查询分别报告除零、索引超出 nplurals、合法索引对应的译文槽缺失。缺少复数声明时使用 `n != 1`；声明本身有语法错误会导致加载失败。[解析器](../plural/parser.mbt) · [求值器](../plural/eval.mbt) · [语言采样](https://github.com/LP-XXX/moonmo/blob/main/plural/samples_test.mbt)
 
 ## 第四步：模板切换语言时做了什么
 
@@ -38,15 +38,15 @@
 
 ## 最后两步：两份一样的输出，怎样判断它们也算对了
 
-“Native 和 wasm-gc 各自读取同一批 MO，按固定顺序执行同一份查询清单，写 UTF-8 JSON。脚本直接比较两个文件的字节。接下来三个目标各跑 107 项测试，其中一项重新计算全部黄金行，逐条核对结果值。”
+“Native 和 wasm-gc 各自读取同一批 MO，按固定顺序执行同一份查询清单，写 UTF-8 JSON。脚本直接比较两个文件的字节。接下来三个目标各跑 143 项工作区测试，其中一项重新计算全部黄金行，逐条核对结果值。”
 
 “实时 Oracle 又多走一步。输入由 GNU msgfmt 和指定的合成夹具提供，Python GNUTranslations 独立产生普通语义期望。每个目标的 17,646 行中，17,612 行按 Python 判定，34 行按 SPEC 判定更严格的加载或查询行为。举例说，乱序表会破坏二分查找的前提，moonmo 必须拒绝它。这 34 行的 Python 实际表现也记在黄金文件里。现场没有 Python 时，仍可展示入库断言和字节比较。”
 
 若评委追问 GNU 和 Python 的差异，可举非标准公式让 `plural(1) != 0` 的例子。普通 `gettext` 查一个复数键时，本项目优先选 Python 的 `plural(1)`，索引无效或槽缺失时再尝试槽 0。GNU libintl 的普通查询直接取第一槽。[黄金数据及方法](oracle-diff.md) · [严格错误测试](https://github.com/LP-XXX/moonmo/blob/main/fixtures/query_errors_test.mbt)
 
-## 答辩交接包：三道必考可实演题
+## 三个可复现实验（2026-12-12）
 
-本节的源码行号与输出均在候选工作树 `a50d54d` 上**实测复核**（2026-12-12）；若后续提交改动这些文件，须重新测量行号。三次实演的原始输出存仓外 `moonmo-evidence/T11/`。
+下列行号与输出对应 [提交 a50d54d](https://github.com/LP-XXX/moonmo/commit/a50d54d2f12744506c36ecf34d0929d7db656e03)。在该版本的仓库根目录运行各节命令可复查结果。
 
 ### 题① 显式空译文与缺失键如何走到不同输出
 
@@ -59,7 +59,6 @@ moon test --target wasm-gc . --filter 'T1A P15*'
 ```
 
 - **实测输出**（退出码均 0）：demo 打印 `Untranslated -> None -> Untranslated` 与 `blank -> Some("") -> ""`；属性用例输出 `T1A_COUNT|P15-lookup|seed=…|executed=426` 与 `Total tests: 1, passed: 1, failed: 0.`。注：`examples/demo` 在起点 `aa0351c` 已存在（用 `git rev-parse <commit>:examples/demo/main.mbt` 比对四个提交可见 blob 相同），T1A 净增的是 P15 等性质测试，demo 只作实演入口。
-- **证据**：`T11/demo_wasm_gc.out.txt`、`T11/test_t1a_p15.out.txt`。
 
 ### 题② 普通查询命中复数键为何依 Python `plural(1)` 语义而不是 GNU 第 0 槽
 
@@ -70,16 +69,16 @@ moon test --target wasm-gc . --filter 'T1A P15*'
 moon test --target wasm-gc . --filter 'T1B B3 ordinary lookups*'
 ```
 
-- **三消费者短演示**（同一份 MO 交给 GNU、Python 与 moonmo；把 `tools` 指向本机 GNU bin 目录；实测退出 0，输出 `GNU APPLE_ZERO Python APPLE_ONE moonmo APPLE_ONE`）：
+- **三消费者短演示**（同一份 MO 交给 GNU、Python 与 moonmo；把本机 GNU bin 目录加入 PATH；实测退出 0，输出 `GNU APPLE_ZERO Python APPLE_ONE moonmo APPLE_ONE`）：
 
 ```powershell
 @'
-import gettext, io, os, pathlib, runpy, subprocess, tempfile
+import gettext, io, pathlib, runpy, shutil, subprocess, tempfile
 p = runpy.run_path("scripts/gnu_consumer_probe.py")
 case = next(c for c in p["case_definitions"]() if c["id"] == "B1")
 data = p["payload_bytes"](case["payload"][1]())
 with tempfile.TemporaryDirectory() as work:
-    tools = pathlib.Path(os.environ["TEMP"]) / "moongettext-tools-1.0" / "bin"
+    tools = pathlib.Path(shutil.which("msgfmt.exe")).parent
     gnu = p["Gnu"](tools/"msgfmt.exe", tools/"gettext.exe", tools/"ngettext.exe", work, print)
     mo = gnu.install(data)
     actual = gnu.query(("gettext", "apple"))
@@ -92,7 +91,6 @@ with tempfile.TemporaryDirectory() as work:
 ```
 
 - **实测输出**：T1B 用例 `Total tests: 1, passed: 1, failed: 0.`；三消费者行如上。
-- **证据**：`T11/test_t1b_b3.out.txt`、`T11/b1_three_consumers.out.txt`。
 
 ### 题③ 如何从 opt1 数据得出「本次未分辨方向」
 
@@ -118,10 +116,3 @@ print(f"moonmo sample CV={100*s.stdev(a.values())/s.mean(a.values()):.6f}%")
 ```
 
 - **实测输出**（退出 0）：`moonmo=23.744728 yan=22.985268 ns/op`、`paired=+1.230963 signs=6/0/4`、`moonmo sample CV=19.435796%`。6/0/4 未达 9/10 门槛，故结论是「本次未分辨出稳定方向」。
-- **证据**：`T11/opt1_recompute.out.txt`。
-
-### 签收边界
-
-- 本节只能签「**答辩材料与实演入口已备妥**」（2026-12-12）。
-- **交接参赛者本人**：标准⑥的本人解释确认、`DECLARATION-FACTS.md` 的本人待办（飞书报名、群昵称 `LP-XXX`、本人手写一页申报书）均由本人完成，当前未勾选。不得由代理签收标准⑥。
-- 未触发项一行：T6 触发门槛未命中、T7 可选未启动。

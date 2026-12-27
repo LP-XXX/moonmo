@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.3 - 2026-12-27
+
+- Keep `Catalog` abstract for moonc 1.0.0-rc3. Strict UTF-8 decoding still reports the byte offset of invalid input without relying on the visibility of a core error constructor.
+- Check every unfolded `Content-Type` header. A non-UTF-8 declaration now fails even when a later header declares UTF-8.
+- Document the registry and workspace setup, default plural rule and missing-slot errors in both READMEs. The root module is the only release artifact. The file and moonpug adapters and 35 generated plural-rule sample tests stay in the repository.
+- Check the compiler version, run `moon check --deny-warn` and build the native target in CI.
+
 ## 0.1.2 - 2026-12-12
 
 - Updated both installation guides and the defense notes (T11). Fixed 20 links to examples, interoperability checks and supporting evidence outside the 52-file root archive by pinning their source pages.
