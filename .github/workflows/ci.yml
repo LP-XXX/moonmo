@@ -20,8 +20,27 @@ jobs:
           curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
           echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
       - run: moon version --all
+      - name: Require moonc 1.0.0-rc3 or newer
+        run: |
+          python3 - <<'PY'
+          import re
+          import subprocess
+
+          version = subprocess.check_output(["moonc", "-v"], text=True, stderr=subprocess.STDOUT).split()[0]
+          match = re.fullmatch(r"v?(\d+)\.(\d+)\.(\d+)(?:-rc(\d+))?(?:\+\S+)?", version)
+          if not match:
+              raise SystemExit(f"Unrecognized moonc version: {version}")
+          release = tuple(map(int, match.group(1, 2, 3)))
+          rc = match.group(4)
+          if release < (1, 0, 0) or (release == (1, 0, 0) and rc and int(rc) < 3):
+              raise SystemExit(f"Expected moonc >= 1.0.0-rc3, got {version}")
+          PY
       - run: moon update
       - run: moon fmt --check
+        if: matrix.target == 'native'
+      - run: moon check --deny-warn
+        if: matrix.target == 'native'
+      - run: moon build --target native
         if: matrix.target == 'native'
       - uses: actions/setup-node@v4
         if: matrix.target == 'js'
@@ -35,11 +54,11 @@ jobs:
           python-version: "3.13"
       - name: Compare core queries with GNUTranslations
         run: python scripts/oracle_diff.py --check --target ${{ matrix.target }}
-      - name: Check seeded catalogs and fixture mutations
-        if: matrix.target != 'js'
+      - name: Compare mutations across native, wasm-gc and wasm
+        if: matrix.target == 'native'
         run: |
-          python scripts/fuzz_catalogs.py --target ${{ matrix.target }}
-          python scripts/mutate_fixtures.py --target ${{ matrix.target }}
+          python -B scripts/fuzz_catalogs.py
+          python -B scripts/mutate_fixtures.py
       - name: Compare native and wasm-gc output bytes
         if: matrix.target == 'native'
         run: python scripts/compare_targets.py

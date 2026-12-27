@@ -68,8 +68,10 @@ def run_mutations(target, bundle, count):
     if reference.exists():
         if not filecmp.cmp(reference, report, shallow=False):
             raise SystemExit(f"{target}: per-frame mutation outcomes differ")
+        print(f"{target}: {count} per-frame outcomes match the reference", flush=True)
     else:
         report.replace(reference)
+        print(f"{target}: saved {count} reference outcomes", flush=True)
 
 
 def main():

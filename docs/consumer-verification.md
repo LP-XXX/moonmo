@@ -27,7 +27,7 @@ python -B scripts/verify_consumer.py
 ```
 
 What that command does, in order (the implementation is
-[../scripts/verify_consumer.py](https://github.com/LP-XXX/moonmo/blob/93554fdd0e908d71b395b144a73e55a681011305/scripts/verify_consumer.py)):
+[../scripts/verify_consumer.py](https://github.com/LP-XXX/moonmo/blob/main/scripts/verify_consumer.py)):
 
 1. Creates a temporary directory outside the repository and refuses to run if
    the temporary directory or `--evidence-dir` resolves inside the checkout.
@@ -53,17 +53,9 @@ What that command does, in order (the implementation is
    resolve to exactly `<tmp>/moonmo-dep`, `<tmp>/moonmo-dep/fs` and
    `<tmp>/moonmo-dep/adapters/moonpug` — never to this checkout — and the
    registry edges must stay registry edges.
-6. Runs `moon fmt --check .`, then every compiling step with the same single
-   alert exemption — `moon check --deny-warn --warn-list=-alert_visibility
-   --target native .`, `moon build --warn-list=-alert_visibility --target native
-   .`, and each `moon run --warn-list=-alert_visibility --target <t> .` — scoped
-   to the consumer package, then the fixed invocations described in section 3.
-   Exempting the alert at *compile* time is what keeps the case `stderr`
-   byte-empty: on toolchains that emit `alert_visibility` for the pattern match
-   on the core `Malformed` enum in `mo/utf8.mbt` (a dependency this verification
-   cannot change), an unflagged `moon run` would write that warning into the
-   captured `stderr` of scenarios 1-3. Every other warning is still escalated to
-   an error under `--deny-warn`, and the probe in step 8 proves it.
+6. Runs `moon fmt --check .`, `moon check --deny-warn --target native .`,
+   `moon build --target native .` and `moon run --target <t> .` in the consumer
+   package. No warning categories are disabled.
 7. Compares every `stdout` byte stream character for character after
    normalising CRLF to LF. `stderr` is checked per case: scenarios 5a and 5b
    must equal one complete fixed diagnostic line (caller path and inner variant
@@ -81,8 +73,7 @@ What that command does, in order (the implementation is
    (`--locale --bogus`, `--file --bogus`, `--file --locale`) — must exit 2 with
    a reason on `stderr` and nothing on `stdout`. It also injects an unrelated
    `unused_value` warning into the staged package and requires the same
-   `--deny-warn` command line to fail, so the single exempted alert category
-   cannot turn into a general pass.
+   `--deny-warn` command line to fail.
 9. Re-reads `git status --porcelain` plus a fixed list of ignored paths
    (`interop/.mooncakes`, `examples/consumer_check/_build`,
    `examples/consumer_check/.mooncakes`,
@@ -104,7 +95,7 @@ sources, `mo/`, `plural/`, the top-level notice and licence files and `!/docs/`
 archive contains **no** `fs/`, `adapters/moonpug/`, `examples/`, `scripts/` or
 `fixtures/`, so a reader of the published root archive alone cannot rebuild
 this consumer: [../examples/consumer_check/main.mbt](https://github.com/LP-XXX/moonmo/blob/93554fdd0e908d71b395b144a73e55a681011305/examples/consumer_check/main.mbt),
-[../scripts/verify_consumer.py](https://github.com/LP-XXX/moonmo/blob/93554fdd0e908d71b395b144a73e55a681011305/scripts/verify_consumer.py), `fixtures/` and
+[../scripts/verify_consumer.py](https://github.com/LP-XXX/moonmo/blob/main/scripts/verify_consumer.py), `fixtures/` and
 both adapter submodules come from a Git checkout.
 
 This document itself is new in the candidate commit and reaches the archive
