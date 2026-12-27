@@ -11,10 +11,21 @@ pub struct MoMetadata {
 
 ///|
 /// Unfold continuation lines in the structured view. Keep raw_header verbatim.
-fn header_fields(raw : String) -> Map[String, String] {
+fn header_fields(raw : String) -> (Map[String, String], String?) raise MoError {
   let fields : Map[String, String] = Map([])
   let mut name : String? = None
   let value = StringBuilder()
+  let mut charset : String? = None
+  fn finish_field() -> Unit raise MoError {
+    if name is Some(key) {
+      let text = value.to_string()
+      // Validate before a duplicate field can overwrite an earlier declaration.
+      if key == "content-type" && declared_charset(text) is Some(label) {
+        charset = Some(label)
+      }
+      fields[key] = text
+    }
+  }
   for line in raw.split("\n") {
     if line.trim().is_empty() || line.has_prefix("#-#-#-#-#") {
       continue
@@ -26,9 +37,7 @@ fn header_fields(raw : String) -> Map[String, String] {
       }
       continue
     }
-    if name is Some(key) {
-      fields[key] = value.to_string()
-    }
+    finish_field()
     value.reset()
     name = None
     if line.split_once(":") is Some((key, rest)) {
@@ -36,10 +45,8 @@ fn header_fields(raw : String) -> Map[String, String] {
       value.write_view(rest.trim())
     }
   }
-  if name is Some(key) {
-    fields[key] = value.to_string()
-  }
-  fields
+  finish_field()
+  (fields, charset)
 }
 
 ///|
@@ -95,11 +102,7 @@ fn read_metadata(header : BytesView?) -> MoMetadata raise MoError {
   // Inspect the MIME declaration even if another header line has legacy bytes.
   // Only a strictly decoded header can escape this function.
   let raw = @utf8.decode_lossy(bytes)
-  let fields = header_fields(raw)
-  let charset = match fields.get("content-type") {
-    Some(content_type) => declared_charset(content_type)
-    None => None
-  }
+  let (fields, charset) = header_fields(raw)
   let raw_header = decode_string(bytes, "translation", 0, charset)
   {
     raw_header: Some(raw_header),

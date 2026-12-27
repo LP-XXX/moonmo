@@ -109,11 +109,18 @@ test "choose an explicitly unsupported charset before decoding its header" {
 ///|
 test "enforce RFC 3629 in both payloads with descriptor-relative diagnostics" {
   let raw = b"Content-Type: text/plain; charset=UTF-8\n"
+  let prefix = b"\xef\xbb\xbf\xc2\x80\xe0\xa0\x80\xed\x9f\xbf\xf0\x90\x80\x80\xf4\x8f\xbf\xbf"
   for
     bad in [
       b"\xff", b"\xc3(", b"\xf0\x9f\x92", b"\xc0\x80", b"\xed\xa0\x80", b"\xf4\x90\x80\x80",
-      b"\x80",
+      b"\x80", b"\xe0\x9f\xbf", b"\xf0\x8f\xbf\xbf", b"\xf1\x80\x80x",
     ] {
+    assert_eq(
+      parse_error([(b"", raw), (b"x", prefix + bad + b"\xff")]),
+      Some(
+        InvalidUtf8(table="translation", index=1, byte_offset=prefix.length()),
+      ),
+    )
     assert_eq(
       parse_error([(b"", raw), (b"x" + bad, b"valid")]),
       Some(InvalidUtf8(table="original", index=1, byte_offset=1)),
