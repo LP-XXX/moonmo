@@ -1,1 +1,0 @@
-{"batch_ops":42821,"batch_callback_counts":[214105,214105,214105,214105],"trace":[["gettext",null,"Ready",null,["Lanterne prête 🏮"]],["pgettext",["menu"],"Open",null,["Ouvrir la carte"]],["ngettext",null,"lamp",[2],["lanternes"]],["npgettext",["inventory"],"lamp",[2],["🏮 lanternes"]],["npgettext",["shop"],"%(count)s item",[2],null]]}

@@ -1,6 +1,6 @@
 # 从两个词条开始使用 moonmo
 
-在本仓库的干净克隆根目录打开 Bash（Windows 可用 Git Bash），按顺序执行。需要 MoonBit 工具链（本文实测 `moon 0.1.20261126`）与 native 目标的 C 工具链；不需要 Python、Node.js 或 GNU gettext，第 1 步里重新编译译文的那条 `msgfmt` 是可选的。工作区首次解析依赖时需要能访问注册表，或本机已有包缓存。下面的预期输出只列程序的标准输出；命令退出码非零即失败。
+在本仓库的干净克隆根目录打开 Bash（Windows 可用 Git Bash），按顺序执行。需要 MoonBit 工具链（`moonc >= 1.0.0-rc3`）与 native 目标的 C 工具链；不需要 Python、Node.js 或 GNU gettext，第 1 步里重新编译译文的那条 `msgfmt` 是可选的。工作区首次解析依赖时需要能访问注册表，或本机已有包缓存。下面的预期输出只列程序的标准输出；命令退出码非零即失败。
 
 ## 1. 准备一份最小法语目录
 
@@ -126,7 +126,7 @@ Archive
 
 上面五步只用到一个目录。接下来按目的选入口：
 
-- 只想看效果：`moon run --target wasm-gc examples/demo`，即 README 里的「评委最短演示」；
+- 只想看效果：`moon run --target wasm-gc examples/demo`，见 [README 的仓库演示](../README.md#运行仓库演示)；
 - 要在自己的项目里消费：注册表路线 `moon add LP-XXX/moonmo`，本地路线把检出写进消费者的 `moon.work`，见 README 的「独立消费者接入」与[是否发布的边界说明](api.md)；本地路线的消费者仍要在自己的 `moon.mod` 里用带版本的 `import` 声明 `LP-XXX/moonmo`（要用文件适配器就再加 `LP-XXX/moonmo/fs`），版本按工作区成员解析；
 - 要跑完整回归：`bash scripts/verify_all.sh`（或 `.ps1`），见 README 的「维护者完整回归」；
 - 字段、错误分类与两个适配包见 [API 参考](api.md)。

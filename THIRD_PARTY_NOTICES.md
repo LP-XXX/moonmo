@@ -21,7 +21,7 @@ The project uses these numeric rules as parser inputs. It does not import
 the upstream message catalogs or their translations. Upstream notices apply
 to the respective sources. The repository also records rule values in
 `plural/samples_test.mbt` via `scripts/plural_samples.py`. Version 0.1.2
-included this generated test in the root archive. The 0.1.3 packaging rules
+included this generated test in the root archive. The packaging rules since 0.1.3
 exclude it as well as the PO and MO fixtures. The repository still runs the
 full sample suite.
 
@@ -93,17 +93,15 @@ Each entry gives the basis for its license identification.
 | --- | --- | --- | --- |
 | `fs/moon.mod` | `LP-XXX/moonmo@0.1.1`, `moonbitlang/x@0.5.7` | filesystem helpers for the optional `fs` module | `moonbitlang/x` declares `license = "Apache-2.0"` in its `moon.mod` and carries an Apache-2.0 header in `fs/fs.mbt`; the package has no top-level `LICENSE` file, so none is cited |
 | `adapters/moonpug/moon.mod` | `LP-XXX/moonmo@0.1.1`, `moonbitstack/moonpug@0.2.1` | moonpug adapter backend | `LICENSE` in the resolved package, Apache License 2.0 |
-| `bench/moon.mod` | `LP-XXX/moonmo@0.1.1`, `YanFangNie/moongettext@0.1.1`, `moonbitlang/x@0.5.7`, `moonbitstack/moonpug@0.2.1` | benchmark workspace | same license basis as the entries above and below |
 | `interop/moon.mod` and `interop/moon.mod.json` | `LP-XXX/moonmo@0.1.1`, `YanFangNie/moongettext@0.1.1`, `moonbitlang/x@0.5.7` (the two manifests agree; neither imports moonpug) | interoperability workspace | same license basis; `moongettext` carries a `LICENSE` with the Apache License 2.0 text |
 | `examples/consumer_check/moon.mod` | `LP-XXX/moonmo@0.1.1`, `LP-XXX/moonmo/fs@0.1.1`, `LP-XXX/moonmo/adapters/moonpug@0.1.1`, `moonbitstack/moonpug@0.2.1` | standalone consumer check | same license basis |
 | `examples/demo/moon.mod` | `LP-XXX/moonmo@0.1.1`, `LP-XXX/moonmo/adapters/moonpug@0.1.1`, `moonbitstack/moonpug@0.2.1` | demonstration application | same license basis |
 | `examples/lookup/moon.mod` | `LP-XXX/moonmo/fs@0.1.1` | lookup example using the `fs` module | same license basis |
-| `spikes/moonpug_check/moon.mod` | `moonbitstack/moonpug@0.2.1` | isolated moonpug spike; imports no moonmo module | `LICENSE` in the resolved moonpug package |
 
-## Benchmark and interoperability comparison library
+## Interoperability comparison library
 
 `YanFangNie/moongettext@0.1.1` is used as a comparison library by
-`bench/moon.mod` and `interop/moon.mod` (and is mirrored in
+`interop/moon.mod` (and is mirrored in
 `interop/moon.mod.json`). Its resolved package carries a `LICENSE` file with the
 Apache License 2.0 text and declares `license = "Apache-2.0"`. It is not part
 of the `moonmo` package, its source is not merged into the published module,

@@ -13,7 +13,6 @@ fn probe(
     reply
   }).compile(source, format=@pug.text)
   let rendered = tpl.render_values({ "n": Int(n.to_int64()) })
-  debug((calls, reply, rendered))
   (calls, rendered)
 }
 

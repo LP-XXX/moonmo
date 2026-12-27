@@ -5,7 +5,7 @@
 
 [English](README-en.md)
 
-`moonmo` 用纯 MoonBit 加载 GNU gettext `.mo` 目录，按消息、上下文和数量查译文。核心没有第三方依赖。`mo` 解析字节，`plural` 计算复数槽位，`Catalog` 负责查找和回退。Python 仅用于测试与基准，脚本体积会影响 GitHub 的主语言统计。运行时和演示都不需要 Python。
+`moonmo` 用纯 MoonBit 加载 GNU gettext `.mo` 目录，按消息、上下文和数量查译文。核心没有第三方依赖。`mo` 解析字节，`plural` 计算复数槽位，`Catalog` 负责查找和回退。运行时和演示无需 Python。维护脚本使用 Python 生成夹具、核对结果和测量性能。
 
 ## 运行仓库演示
 
@@ -26,7 +26,7 @@ status / Open -> Carte ouverte
 
 ## 独立消费者接入
 
-仓库根模块与下方安装示例均对应 [Mooncakes **0.1.3**](https://mooncakes.io/api/v0/manifest/LP-XXX/moonmo/0.1.3)。与 0.1.2 相比，0.1.3 隐藏了 `Catalog` 的内部表示，修复了 rc3 严格检查警告，并逐条校验重复的 `Content-Type`。查看 [Mooncakes](https://mooncakes.io/docs/LP-XXX/moonmo) 可用版本，用 `moon tree` 确认实际解析结果。
+仓库根模块与下方安装示例均对应 [Mooncakes **0.1.4**](https://mooncakes.io/api/v0/manifest/LP-XXX/moonmo/0.1.4)。本版精简了随包文档，运行时和公共 API 沿用 0.1.3。详见[更新记录](CHANGELOG.md)。
 
 ### 从注册表安装
 
@@ -39,7 +39,7 @@ moon add LP-XXX/moonmo
 moon tree
 ```
 
-本版预期显示 `LP-XXX/moonmo@0.1.3`，来源为注册表。
+本版预期显示 `LP-XXX/moonmo@0.1.4`，来源为注册表。
 
 ### 运行最小示例
 
@@ -121,12 +121,12 @@ members = ["./myapp", "./moonmo", "./moonmo/fs"]
 
 ```text
 import {
-  "LP-XXX/moonmo@0.1.3",
+  "LP-XXX/moonmo@0.1.4",
   "LP-XXX/moonmo/fs@0.1.1",
 }
 ```
 
-进入 `myapp` 运行 `moon tree`，应看到本地的 `LP-XXX/moonmo@0.1.3` 和 `LP-XXX/moonmo/fs@0.1.1`（若已导入），来源为 `local`。再按上面的最小示例设置根包并运行。使用 `fs` 时，另在 `moon.pkg` 中导入 `"LP-XXX/moonmo/fs"`，调用 `@fs.load_catalog_from_file(path)`。
+进入 `myapp` 运行 `moon tree`，应看到本地的 `LP-XXX/moonmo@0.1.4` 和 `LP-XXX/moonmo/fs@0.1.1`（若已导入），来源为 `local`。再按上面的最小示例设置根包并运行。使用 `fs` 时，另在 `moon.pkg` 中导入 `"LP-XXX/moonmo/fs"`，调用 `@fs.load_catalog_from_file(path)`。
 
 `fs` 和 `adapters/moonpug` 是工作区模块，未单独发布。根模块归档包含核心源码、单元测试和文档，未包含适配器、示例、夹具、35 项生成的复数规则样例测试及维护和基准脚本。在仓库根目录用 `moon package --list` 核对文件。
 
@@ -213,36 +213,13 @@ python -B bench/audit.py
 
 两条示例校验命令分别检查入库目录和在临时目录用 `msgfmt` 重编的目录。`bench/audit.py` 离线核对跟踪文档中的相对链接和本地 Git 引用，不访问外链或执行示例。请在有完整 Git 历史的检出中运行。
 
-## 验证
+## 测试范围
 
-以下为 2026-12-09 在 `01363d4` 干净工作区的历史结果。当前提交见 [CI](https://github.com/LP-XXX/moonmo/actions/workflows/ci.yml)。
+[四端 CI](https://github.com/LP-XXX/moonmo/actions/workflows/ci.yml) 在每个目标运行 148 项工作区测试，另对 140 个夹具核对 17,646 行结果，其中 17,612 行以 Python 为参照，34 行检查本库的严格错误策略。完整测试需要 Git 检出。
 
-| 目标 | 测试 | 其中五个公共包 | 查询输出 |
-| --- | --- | --- | --- |
-| native | 143/143 | 114 | 17,646 行 |
-| wasm | 143/143 | 114 | 17,646 行 |
-| wasm-gc | 143/143 | 114 | 17,646 行 |
-| js（Node.js 24） | 143/143 | 114 | 17,646 行 |
+native 作业还比较三端对 382,720 个变异输入的处理，检查 GNU 互操作和 7 个上游目录，并在独立工作区验证适配器。详见[差分方法](docs/oracle-diff.md)、[互操作矩阵](https://github.com/LP-XXX/moonmo/blob/main/interop/README.md)和[仓外接入验证](docs/consumer-verification.md)。
 
-143 项指仓库工作区测试。根包 27、`mo` 23、`plural` 55、`fs` 2、`adapters/moonpug` 7，五个公共包共 114 项。另有 `fixtures` 24、`fs/oracle` 1 和 `examples` 4。native 与 wasm-gc 的查询输出逐字节一致（1,751,652 字节）。
-
-同一基线的门禁还核对了以下项目：
-
-- 互操作矩阵：以 GNU msgfmt 与 `YanFangNie/moongettext` 0.1.1 为两个生产者，六方互验 190/190 一致；
-- 上游真实目录：Sphinx、Spyder、Django 的 7 份 MO，76 条查询与 Python 零差异；
-- 变异测试：固定种子生成 3,000 个随机目录与 382,720 个变异体（96,000 + 286,720），三目标结果一致、零 panic。
-
-细节见[差分方法与摘要](docs/oracle-diff.md)、[互操作记录](https://github.com/LP-XXX/moonmo/blob/93554fdd0e908d71b395b144a73e55a681011305/interop/README.md)与[证据索引](docs/evidence-index.md)。
-
-## 性能
-
-与 `YanFangNie/moongettext` 0.1.1 在同一台机器、同一负载下配对计时（每格 10 对）：
-
-- 复数查询：native 与 wasm-gc 均为本库稳定领先（10/0/0）；
-- 普通查询：经一轮定向优化后，native 未分出稳定胜负（6/0/4），wasm-gc 本库稳定较快（9/0/1）；优化前两后端均为对方稳定领先；
-- 整页渲染：轮 7 首测未分辨出稳定方向差异（7/0/3）；优化后复测本库稳定较快（native 9/0/1、wasm-gc 10/0/0）。页面为自建适配页——moonpug 0.2.1 发布包未附示例页面，故用其五个适配测试块拼装，两侧共用同一模板与渲染入口，输出逐字节一致。
-
-原始数据与复现方法见[性能记录](docs/perf.md)与 [opt1 复测报告](docs/perf-opt1-2026-12-03.md)。
+安装 Python 的 `psutil` 后，可运行 `python -B scripts/benchmark.py --target native`。脚本临时生成 10 万条消息，报告目录构建耗时、查询耗时与进程峰值内存。
 
 ## GNU 与 Python 语义
 
@@ -250,13 +227,9 @@ GNU msgfmt 编译 PO 时，空的未翻译项会从 MO 中消失。若 MO 保留
 
 要核验自己的目录，可运行 `python scripts/verify_external_mo.py --mo /path/to/catalog.mo`（PO 用 `--po`），脚本在临时目录逐项核对，外部翻译资产留在本机。
 
-## 参赛与评审
-
-本项目参加 MoonBit 黑客松 2026 年 12 月赛季。评审摘要、历史 CI、基准数据和交流记录见[证据索引](docs/evidence-index.md)。
-
 ## 文档
 
-[示例索引](https://github.com/LP-XXX/moonmo/blob/93554fdd0e908d71b395b144a73e55a681011305/examples/README.md) · [入门教程](docs/tutorial.md) · [API 参考](docs/api.md) · [评审验收记录](docs/submission-check.md) · [证据索引](docs/evidence-index.md) · [设计决策（ADR）](docs/DESIGN_DECISIONS.md) · [答辩笔记](docs/defense-notes.md) · [贡献指南](CONTRIBUTING.md) · [冻结规格](SPEC.md)
+[入门教程](docs/tutorial.md) · [API 参考](docs/api.md) · [设计决策](docs/DESIGN_DECISIONS.md) · [贡献指南](CONTRIBUTING.md) · [冻结规格](SPEC.md)
 
 ## 来源说明与许可证
 

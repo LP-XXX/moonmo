@@ -414,15 +414,7 @@ pub suberror GettextError {
 
 ## 5. moonpug 0.2.1 实测与接口选择
 
-### 5.1 验证对象
-
-`spikes/moonpug_check/` 中的独立测试覆盖翻译回调、模板回退和目录切换。
-
-### 5.2 目标
-
-在 native、wasm 和 wasm-gc 上运行相同探针，检查回调参数与输出。
-
-### 5.3 实测结果
+在仓库根目录运行 `moon test --target native adapters/moonpug`。将目标替换为 `wasm`、`wasm-gc` 或 `js` 可复查同一组断言。[回调测试](https://github.com/LP-XXX/moonmo/blob/main/adapters/moonpug/translate_test.mbt)检查模板引擎传入的参数和渲染结果，[适配器测试](https://github.com/LP-XXX/moonmo/blob/main/adapters/moonpug/adapter_test.mbt)检查真实 MO 目录与回退行为。
 
 | 检查 | 结论 |
 | --- | --- |
@@ -431,10 +423,6 @@ pub suberror GettextError {
 | Q3 回退 | `None` 由模板选择原文；`Some("")` 输出空串。§3.4 原样传递可选命中结果。 |
 | Q4 翻译域 | `domain` 可作插值变量，翻译接口没有域参数。v1 绑定单目录。 |
 | Q5 切换语言 | 同一已编译模板随 Ref 切换而输出新语言；重建 Env 同样生效。§3.4 保留两种工厂。 |
-| Q6 跨目标 | 三目标各运行五组探针全部通过。后续模板演示可与核心一起在 Native、Wasm 和 Wasm-GC 验证。 |
-
-[完整实测记录与复现命令](docs/spike-moonpug.md)
-
 ---
 
 ## 6. 测试矩阵与外部对照

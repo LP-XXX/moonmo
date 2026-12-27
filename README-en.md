@@ -5,7 +5,7 @@
 
 [中文版](README.md)
 
-`moonmo` loads GNU gettext `.mo` catalogs and looks up translations by message, context and count. The core is pure MoonBit with no third-party dependencies. `mo` parses the bytes, `plural` selects plural forms and `Catalog` handles lookup and fallback. Python is used only for tests and benchmarks. Their size can make Python rank first on GitHub. Both the runtime and demo run without Python.
+`moonmo` loads GNU gettext `.mo` catalogs and looks up translations by message, context and count. The core is pure MoonBit with no third-party dependencies. `mo` parses the bytes, `plural` selects plural forms and `Catalog` handles lookup and fallback. The runtime and demo run without Python. Maintainers use Python to generate fixtures, check results and run benchmarks.
 
 ## Run the repository demo
 
@@ -26,7 +26,7 @@ status / Open -> Carte ouverte
 
 ## Independent consumer setup
 
-The checkout and the installation example both target [**0.1.3** on Mooncakes](https://mooncakes.io/api/v0/manifest/LP-XXX/moonmo/0.1.3). Compared with 0.1.2, the module hides the internal representation of `Catalog`, fixes the rc3 strict-check warning and validates every repeated `Content-Type` header. See [Mooncakes](https://mooncakes.io/docs/LP-XXX/moonmo) for available versions and use `moon tree` to check which one resolved.
+The checkout and the installation example both target [**0.1.4** on Mooncakes](https://mooncakes.io/api/v0/manifest/LP-XXX/moonmo/0.1.4). This release trims the packaged documentation and keeps the runtime and public API from 0.1.3. See the [changelog](CHANGELOG.md).
 
 ### Install from the registry
 
@@ -39,7 +39,7 @@ moon add LP-XXX/moonmo
 moon tree
 ```
 
-For this release, expect `LP-XXX/moonmo@0.1.3` from the registry.
+For this release, expect `LP-XXX/moonmo@0.1.4` from the registry.
 
 ### Run the minimal example
 
@@ -121,12 +121,12 @@ Preserve `name`, `version` and the other fields in `myapp/moon.mod`. Append thes
 
 ```text
 import {
-  "LP-XXX/moonmo@0.1.3",
+  "LP-XXX/moonmo@0.1.4",
   "LP-XXX/moonmo/fs@0.1.1",
 }
 ```
 
-Run `moon tree` inside `myapp`. Expect `LP-XXX/moonmo@0.1.3` and, if imported, `LP-XXX/moonmo/fs@0.1.1`, both marked `local`. Follow the minimal example above to set up and run the root package. To use `fs`, also import `"LP-XXX/moonmo/fs"` in `moon.pkg` and call `@fs.load_catalog_from_file(path)`.
+Run `moon tree` inside `myapp`. Expect `LP-XXX/moonmo@0.1.4` and, if imported, `LP-XXX/moonmo/fs@0.1.1`, both marked `local`. Follow the minimal example above to set up and run the root package. To use `fs`, also import `"LP-XXX/moonmo/fs"` in `moon.pkg` and call `@fs.load_catalog_from_file(path)`.
 
 `fs` and `adapters/moonpug` are workspace-only modules. The root archive includes core sources, unit tests and documentation. Adapters, examples, fixtures, 35 generated plural-rule sample tests, maintenance and benchmark scripts stay in the repository. Check the file list with `moon package --list` at the repository root.
 
@@ -213,36 +213,13 @@ python -B bench/audit.py
 
 The example checks use the committed catalogs first and then catalogs rebuilt with `msgfmt` in a temporary directory. Run `bench/audit.py` in a full-history clone. It checks relative documentation links and local Git references offline. It does not fetch external links or execute examples.
 
-## Verification
+## Test coverage
 
-These historical results are from a clean checkout of `01363d4` on 2026-12-09. See [CI](https://github.com/LP-XXX/moonmo/actions/workflows/ci.yml) for recent runs.
+[CI](https://github.com/LP-XXX/moonmo/actions/workflows/ci.yml) runs 148 workspace tests on each of the four targets. It also checks 17,646 output rows per target across 140 fixtures. Python supplies 17,612 reference rows and 34 rows check the library’s strict error policy. Use a Git checkout for the full suite.
 
-| Target | Tests | Of which the five public packages | Query output |
-| --- | --- | --- | --- |
-| native | 143/143 | 114 | 17,646 rows |
-| wasm | 143/143 | 114 | 17,646 rows |
-| wasm-gc | 143/143 | 114 | 17,646 rows |
-| js (Node.js 24) | 143/143 | 114 | 17,646 rows |
+The native job also compares three targets on 382,720 mutated inputs, checks GNU interoperability and seven upstream catalogs, and tests the adapters in an independent workspace. See the [differential checks](docs/oracle-diff.md), [interoperability matrix](https://github.com/LP-XXX/moonmo/blob/main/interop/README.md) and [standalone consumer](docs/consumer-verification.md).
 
-This baseline had 143 workspace tests. The five public packages accounted for 114 (root 27, `mo` 23, `plural` 55, `fs` 2, `adapters/moonpug` 7). The rest belonged to `fixtures` (24), `fs/oracle` (1) and `examples` (4). The native and wasm-gc query outputs were byte-identical (1,751,652 bytes).
-
-The gate on the same baseline also checked:
-
-- Interoperability matrix: with GNU msgfmt and `YanFangNie/moongettext` 0.1.1 as the two producers, six parties cross-check 190/190 entries identically;
-- Upstream real catalogs: 7 MO files from Sphinx, Spyder and Django, 76 queries, zero differences from Python;
-- Mutation testing: a fixed seed generated 3,000 random catalogs and 382,720 mutants (96,000 + 286,720); three targets agree throughout, with zero panics.
-
-Details: [differential method and summary](docs/oracle-diff.md), [interoperability record](https://github.com/LP-XXX/moonmo/blob/93554fdd0e908d71b395b144a73e55a681011305/interop/README.md), [evidence index](docs/evidence-index.md).
-
-## Performance
-
-Paired timing against `YanFangNie/moongettext` 0.1.1 on the same machine and workload (10 pairs per cell):
-
-- Plural queries: this library is stably faster on both native and wasm-gc (10/0/0);
-- Plain queries: after one targeted optimization round, native shows no stable winner (6/0/4) and wasm-gc is stably faster here (9/0/1); before the optimization, the other library was stably faster on both backends;
-- Whole-page rendering: the round-7 first measurement resolved no stable difference (7/0/3); after the optimization, the re-measurement is stably faster here (native 9/0/1, wasm-gc 10/0/0). The page is a self-built adapter page — the moonpug 0.2.1 release ships no example page, so it was assembled from its five adapter test blocks; both sides share the same template and render entry, and outputs are byte-identical.
-
-Raw data and reproduction steps: [performance record](docs/perf.md) and the [opt1 re-measurement report](docs/perf-opt1-2026-12-03.md).
+With the Python package `psutil` installed, run `python -B scripts/benchmark.py --target native` to generate a temporary 100,000-message catalog and measure construction time, lookup time and peak process memory.
 
 ## GNU and Python semantics
 
@@ -250,13 +227,9 @@ When GNU msgfmt compiles a PO file, empty untranslated entries disappear from th
 
 To check your own catalog, run `python scripts/verify_external_mo.py --mo /path/to/catalog.mo` (use `--po` for a PO file); the script verifies entry by entry in a temporary directory and your translation assets stay on your machine.
 
-## Contest and judging
-
-This project is an entry in the December 2026 MoonBit Hackathon. See the [evidence index](docs/evidence-index.md) for the judging summary, historical CI runs, benchmark data and outreach records.
-
 ## Documentation
 
-[Examples](https://github.com/LP-XXX/moonmo/blob/93554fdd0e908d71b395b144a73e55a681011305/examples/README.md) · [Tutorial](docs/tutorial.md) · [API reference](docs/api.md) · [Judging record](docs/submission-check.md) · [Evidence index](docs/evidence-index.md) · [Design decisions (ADRs)](docs/DESIGN_DECISIONS.md) · [Defense notes](docs/defense-notes.md) · [Contributing](CONTRIBUTING.md) · [Frozen spec](SPEC.md)
+[Tutorial](docs/tutorial.md) · [API reference](docs/api.md) · [Design decisions](docs/DESIGN_DECISIONS.md) · [Contributing](CONTRIBUTING.md) · [Frozen spec](SPEC.md)
 
 ## Sources and license
 

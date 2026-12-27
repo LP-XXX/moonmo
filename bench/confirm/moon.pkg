@@ -1,9 +1,0 @@
-import {
-  "LP-XXX/moonmo",
-  "YanFangNie/moongettext" @yan,
-  "moonbitlang/core/bench" @clock,
-  "moonbitlang/core/env",
-  "moonbitlang/core/json",
-  "moonbitlang/x/fs" @files,
-}
-pkgtype(kind: "executable")

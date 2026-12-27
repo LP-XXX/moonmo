@@ -41,4 +41,4 @@ python scripts/mutate_fixtures.py --per-fixture 2048
 
 ## 提交改动
 
-每次提交围绕一个可独立验证的改动。标题沿用仓库的 `类型: 简短说明`，例如 `test: check plural slots at one million`。有明确轮次的任务在末尾附上该轮标记，例如 `(polish4)`。提交说明可写明复现命令、覆盖目标和结果。涉及公共 API 或目录语义时，先核对冻结规格及对应测试。[SPEC v1.1](SPEC.md)
+每次提交围绕一个可独立验证的改动。标题沿用仓库的 `类型: 简短说明`，例如 `test: check plural slots at one million`。提交说明可写明复现命令、覆盖目标和结果。涉及公共 API 或目录语义时，先核对冻结规格及对应测试。[SPEC v1.1](SPEC.md)

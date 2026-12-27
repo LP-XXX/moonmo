@@ -1,6 +1,6 @@
 # moonmo API
 
-本页对应 SPEC v1.1 第 3、4 节。应用通常只需导入根包 `LP-XXX/moonmo`。目录构建接收调用方提供的 `Bytes`，查询在内存中完成。本仓库的 native、wasm、wasm-gc 与 Node.js 24 上的 JS 后端各跑通同一套 143 项测试（工作区全部包，其中五个公共包 114 项）；这四个后端之外的运行环境（包括浏览器）不在验证范围内。[冻结规格](../SPEC.md)
+本页对应 SPEC v1.1 第 3、4 节。应用通常只需导入根包 `LP-XXX/moonmo`。目录构建接收调用方提供的 `Bytes`，查询在内存中完成。本仓库的 native、wasm、wasm-gc 与 Node.js 24 上的 JS 后端共用同一套工作区测试；这四个后端之外的运行环境（包括浏览器）不在验证范围内。[冻结规格](../SPEC.md)
 
 ## 构建目录与读取元数据
 
@@ -69,4 +69,4 @@ fn show_empty(bytes : Bytes) -> String raise @moonmo.GettextError {
 - `LP-XXX/moonmo/fs` 提供 `load_catalog_from_file(path : String) -> Catalog raise FsLoadError`，用于具备文件系统的宿主。读取失败返回带路径和原因的 `IoError`，目录校验失败返回包装 `GettextError` 的 `CatalogError`。
 - `LP-XXX/moonmo/adapters/moonpug` 提供 `make_translator(catalog : Catalog)` 和 `make_switchable_translator(active : Ref[Catalog])`。两者都返回 `(String, String?, Int32?) -> String?`，参数依次为消息、上下文、数量。固定版本捕获传入目录，可切换版本每次查询读取 `active.val`。缺失、负数或严格查询错误返回 `None`，由模板回退。命中空译文返回 `Some("")`。[模板接入示例](https://github.com/LP-XXX/moonmo/blob/main/examples/demo/main.mbt)
 
-在独立消费者里接入时有两条路线，二者对模块的可见性不同：根模块 `LP-XXX/moonmo` 已发布到注册表，用 `moon add LP-XXX/moonmo` 即可；`LP-XXX/moonmo/fs` 与 `LP-XXX/moonmo/adapters/moonpug` 是独立模块、没有单独发布，只能在检出里作为 Moon 工作区成员引入，按本地源码解析（版本号本身不影响结果，但主版本号仍须合规，见下文）。两条路线都要写两层导入：消费者的 `moon.mod` 用带版本的 `import` 声明模块（注册表路线由 `moon add` 写入，本地路线自己写，例如 `LP-XXX/moonmo/fs@0.1.1`），消费者的 `moon.pkg` 再声明包导入；只写 `moon.pkg` 会报 containing module is not imported。根模块的归档只包含根包源码、`mo/`、`plural/` 与文档，适配包不在其中，可用 `moon package --list` 核对。固定目录与运行时切换的完整配置、模板断言及只读检出办法见[外部 moonpug 消费验收](submission-check.md#3-外部-moonpug-消费验收)。
+在独立消费者里接入时有两条路线，二者对模块的可见性不同：根模块 `LP-XXX/moonmo` 已发布到注册表，用 `moon add LP-XXX/moonmo` 即可；`LP-XXX/moonmo/fs` 与 `LP-XXX/moonmo/adapters/moonpug` 是独立模块、没有单独发布，只能在检出里作为 Moon 工作区成员引入，按本地源码解析（版本号本身不影响结果，但主版本号仍须合规）。两条路线都要写两层导入：消费者的 `moon.mod` 用带版本的 `import` 声明模块（注册表路线由 `moon add` 写入，本地路线自己写，例如 `LP-XXX/moonmo/fs@0.1.1`），消费者的 `moon.pkg` 再声明包导入；只写 `moon.pkg` 会报 containing module is not imported。根模块的归档只包含根包源码、`mo/`、`plural/` 与文档，适配包不在其中，可用 `moon package --list` 核对。在独立工作区验证适配器和模板输出的方法见[仓外接入验证](consumer-verification.md)。

@@ -1,7 +1,7 @@
 _build/
 target/
 .mooncakes/
-scripts/__pycache__/
+__pycache__/
 pkg.generated.mbti
 /fixtures/**/*_generated_test.mbt
 /examples/duration/**/*_generated.mbt

@@ -1,9 +1,0 @@
-<!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><title>Inventaire</title></head>
-<body><header><h1>{% trans %}Ready{% endtrans %}</h1></header>
-<nav><a href="#inventory">{% trans 'menu' %}Open{% endtrans %}</a></nav>
-<main id="inventory"><h2>{{ location }}</h2>
-<ul><li>{% trans count=n %}lamp{% pluralize %}lamps{% endtrans %}</li>
-<li>{% trans 'inventory' count=n %}lamp{% pluralize %}lamps{% endtrans %}</li></ul></main>
-<footer>{% trans 'shop' count=n %}{{ count }} item{% pluralize %}{{ count }} items{% endtrans %}</footer>
-</body></html>
