@@ -33,10 +33,10 @@ pub impl Show for CatalogMetadata with fn output(self, logger) {
 ///|
 /// Immutable directory of validated UTF-8 messages, searched by MO key order.
 /// Example: `Catalog::empty().len()`.
-pub struct Catalog {
-  priv messages : Array[Message]
-  priv rule : @plural.PluralRule
-  priv info : CatalogMetadata
+struct Catalog {
+  messages : Array[Message]
+  rule : @plural.PluralRule
+  info : CatalogMetadata
 }
 
 ///|
