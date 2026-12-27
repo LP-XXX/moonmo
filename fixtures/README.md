@@ -1,6 +1,6 @@
 # moonmo fixtures
 
-All messages and translations here were written for moonmo and are licensed under [Apache-2.0](../LICENSE). The GNU catalogs identify this project as `moonmo 0.1.0`. Historical byte-level and mutation results use the catalog headers at their recorded commits.
+All messages and translations here were written for moonmo and are licensed under [Apache-2.0](../LICENSE). The GNU catalogs identify this project as `moonmo 0.1.0`.
 
 ## Plural rule sources
 
@@ -43,7 +43,7 @@ Regenerate from the repository root with `python scripts/build_fixtures.py` or p
 
 The two valid `malformed/explicit_empty_{le,be}.mo` files are deliberately built with Python's `struct.pack`. They retain the key `blank` with a zero-length translation and the key `lamp` with an empty middle plural slot. This distinguishes a binary hit on an empty string from the omitted PO key.
 
-## Malformed catalogs (SPEC 4.2)
+## Malformed catalogs
 
 Run `python scripts/build_fixtures.py --synthetic-only` to reproduce the binary edge cases with the Python standard library. The tests embed the checked-in files directly and exercise `Catalog::from_bytes` and both checked plural queries on each target.
 
@@ -56,15 +56,3 @@ Run `python scripts/build_fixtures.py --synthetic-only` to reproduce the binary 
 | Charset and UTF-8 validation | `charset_*`, `unspecified_nonascii`, `truncated_utf8` |
 | Load-time plural errors | `zero_nplurals`, `missing_assignment`, `incomplete_expression`, `nested_65` |
 | Query-time plural errors | `division_by_zero`, `modulo_by_zero`, `invalid_index`, `missing_form` |
-
-## SPEC §6.1 coverage
-
-| Dimension | Reproducible check |
-| --- | --- |
-| Byte order | The catalog tests and golden plan query the same GNU PO in LE, BE and hashless layouts. |
-| Query type | `queries_test.mbt` checks four APIs, the same message in different contexts, and misses in both directions. |
-| Plural language | `../plural/samples_test.mbt` checks 1,332 GNUTranslations indices across thirty-five PO rule headers. Parser and evaluator tests cover one-form rules, precedence, associativity and short-circuiting. |
-| Missing and empty | GNU omits the empty PO entry. The synthetic fixtures retain an empty value and an empty middle slot. Tests check strict hits, source fallbacks and the raw header. |
-| Encoding | Twenty-nine languages and the reader tests exercise Unicode, ASCII-only inputs, unsupported charsets and malformed UTF-8. `boundary_test.mbt` checks a catalog over 16 MiB with 4,096 messages, 1,024 emoji per plural slot and a folded CRLF header. |
-| Invalid input and numeric boundaries | The malformed suite checks concrete error variants. The large catalog is queried at UInt64 maximum. The adapter suite checks both Int32 extremes and negative template fallback. |
-| Targets | Run `moon test --target` with each of `native`, `wasm`, `wasm-gc`. The golden test checks every query value. The target comparison also compares the complete native and wasm-gc output files. |

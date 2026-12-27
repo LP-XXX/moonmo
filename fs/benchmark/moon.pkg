@@ -1,8 +1,0 @@
-import {
-  "LP-XXX/moonmo",
-  "moonbitlang/x/fs" @files,
-  "moonbitlang/core/bench",
-  "moonbitlang/core/env",
-}
-
-pkgtype(kind: "executable")

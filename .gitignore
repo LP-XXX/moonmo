@@ -4,7 +4,5 @@ target/
 __pycache__/
 pkg.generated.mbti
 /fixtures/**/*_generated_test.mbt
-/examples/duration/**/*_generated.mbt
-/examples/scoreboard/**/*_generated.mbt
-/examples/todo/**/*_generated.mbt
-/examples/wasm/**/*_generated.mbt
+/adapters/moonpug/*_generated_test.mbt
+/examples/*/*_generated.mbt

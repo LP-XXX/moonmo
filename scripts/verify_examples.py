@@ -68,18 +68,18 @@ MAGIC_BIG = b"\x95\x04\x12\xde"
 NO_OUTPUT = ""
 
 EXPECT_DEMO = """\
-[1/6] Read two GNU msgfmt catalogs
+[1/4] Read two GNU msgfmt catalogs
   LE: revision 0.0, 6 entries, UTF-8, nplurals=2; plural=(n > 1);
   BE: revision 0.0, 6 entries, UTF-8, nplurals=2; plural=(n > 1);
   PASS: both byte orders loaded
-[2/6] Look up ordinary, contextual, missing and empty messages
+[2/4] Look up ordinary, contextual, missing and empty messages
   Ready -> Lanterne prête 🏮
   menu / Open -> Ouvrir la carte
   status / Open -> Carte ouverte
   Untranslated -> None -> Untranslated
   blank -> Some("") -> ""
   PASS: missing falls back; an empty hit stays empty
-[3/6] Plural forms for lamp (index and translation)
+[3/4] Plural forms for lamp (index and translation)
   n | en | fr | ru | pl
   0 | 1: lanterns | 0: lanterne | 2: фонарей | 2: latarni
   1 | 0: lantern | 0: lanterne | 0: фонарь | 0: latarnia
@@ -88,7 +88,7 @@ EXPECT_DEMO = """\
   11 | 1: lanterns | 1: lanternes | 2: фонарей | 2: latarni
   21 | 1: lanterns | 1: lanternes | 0: фонарь | 2: latarni
   PASS: French zero and Russian/Polish 21 select the expected forms
-[4/6] Render one compiled moonpug template in two languages
+[4/4] Render one compiled moonpug template in two languages
   en: Lantern ready 🏮 | lanterns
   ru: Фонарь готов 🏮 | фонаря
   PASS: the compiled template followed the active catalog

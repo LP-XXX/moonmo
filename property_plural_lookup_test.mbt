@@ -1,17 +1,6 @@
 ///|
-// T1B property group B2/B3: plural lookup layering in the root package.
-//
-// This file is a blackbox test of `LP-XXX/moonmo`, so it shares the test
-// package and the private helpers of T1A's `property_lookup_test.mbt`
-// (`T1aRng`/`t1a_rng`, `t1a_directory`, `t1a_sorted_entries`,
-// `t1a_show_option`, `t1a_fail`). The generator is reused rather than
-// re-implemented, exactly as the T1A entries require.
-//
-// B2 drives `Catalog::from_bytes` and the two checked queries to prove the
-// load-time and strict-query halves of the SPEC.md:186-189 layering; every
-// expectation is one exact `GettextError` variant with its diagnostic fields.
-// B3 asserts the three-way semantics of SPEC.md:153-162 for plural keys,
-// including the locked convenient fallback of `catalog.mbt:280-286`.
+// Reuse the generators in property_lookup_test.mbt to check load errors,
+// checked plural queries, and fallback for missing or invalid forms.
 const T1B_EVAL_LIMIT : Int32 = 4096
 
 ///|
@@ -649,7 +638,7 @@ test "T1B B3 ordinary lookups follow plural(1) and fall back to slot zero" {
   let property = "T1B B3 ordinary lookups follow plural(1) and fall back to slot zero"
   let seed = 0UL
   let mut executed = 0
-  // plural(1) == 2, so an ordinary lookup must take slot 2 (SPEC.md:162).
+  // plural(1) == 2, so an ordinary lookup must take slot 2.
   let rule = "nplurals=3; plural=(n != 0) ? 2 : 0"
   let three = t1b_build(rule, [
     (b"apple\x00apples", b"a0\x00a1\x00a2"),

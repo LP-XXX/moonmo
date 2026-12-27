@@ -136,7 +136,7 @@ def main():
     diffs = differences(rows, json.loads(GOLDEN.read_text(encoding="utf-8")), "golden")
     comparable = [row for row in rows if "python" not in row]
     print(f"{len({row['file'] for row in rows})} fixtures, {len(comparable)} Oracle rows, "
-          f"{len(rows) - len(comparable)} SPEC policy rows")
+          f"{len(rows) - len(comparable)} strict policy rows")
     expected = [{k: row[k] for k in ("file", "query", "value")} for row in rows]
     with tempfile.TemporaryDirectory() as directory:
         for target in args.target or TARGETS[:2]:

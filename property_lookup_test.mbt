@@ -106,7 +106,7 @@ fn t1a_note(property : String, seed : UInt64, executed : Int32) -> Unit {
 }
 
 ///|
-// Test-local expectation, so every property can state the exact SPEC variant
+// Test-local expectation, so every property can state the exact error variant
 // and every diagnostic field without constructing read-only `MoError` values.
 enum T1aExpect {
   EOk

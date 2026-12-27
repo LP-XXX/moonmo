@@ -49,7 +49,7 @@ fn T1bRng::pick(self : T1bRng, values : Array[UInt64]) -> UInt64 {
 }
 
 ///|
-// The 13 binary operators of SPEC.md:222-236, mirrored one for one.
+// Mirror all 13 binary operators.
 #derive(Eq)
 enum T1bOp {
   T1bOr
@@ -389,7 +389,7 @@ fn t1b_index_err(rule : @plural.PluralRule, n : UInt64) -> @plural.PluralError? 
 }
 
 ///|
-// Test-local expectation for every PluralError variant the SPEC pins, so the
+// Test-local expectation for every PluralError variant, so the
 // exact variant and its diagnostic fields can be asserted without building
 // read-only production values.
 enum T1bErr {
@@ -544,8 +544,7 @@ fn t1b_balanced(leaves : Int32) -> String {
 }
 
 ///|
-// Expected outcome of one `eval` call: an exact value, or the single
-// arithmetic error the SPEC allows here.
+// Expected outcome of one `eval` call: an exact value, or an arithmetic error.
 enum T1bWant {
   T1bWantValue(UInt64)
   T1bWantDivision

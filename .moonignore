@@ -5,13 +5,12 @@
 !/*.mbt
 !/mo/
 !/plural/
-/plural/samples_test.mbt
+*_test.mbt
+*_wbtest.mbt
+!/catalog_test.mbt
 !/README.md
 !/README-en.md
 !/LICENSE
 !/THIRD_PARTY_NOTICES.md
-!/SPEC.md
 !/CHANGELOG.md
-!/CONTRIBUTING.md
-!/docs/
 pkg.generated.mbti
