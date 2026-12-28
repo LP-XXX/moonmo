@@ -25,7 +25,7 @@ pub struct CatalogMetadata {
 
 ///|
 /// Write the diagnostic representation of CatalogMetadata to a logger.
-/// Example: `value.to_string()`.
+/// Example: `Show::to_string(value)`.
 pub impl Show for CatalogMetadata with fn output(self, logger) {
   logger.write_string(@debug.to_string(self))
 }

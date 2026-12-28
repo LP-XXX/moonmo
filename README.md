@@ -11,7 +11,7 @@ moonmo 在 MoonBit 应用里读取 GNU gettext 的 `.mo` 文件，按消息、�
 - 按译文文件里的 `Plural-Forms` 规则选择复数形式。
 - 找不到译文时返回原文，也可以单独判断译文是否存在。
 
-核心用纯 MoonBit 编写，没有第三方依赖。Python 仅用于测试和基准。
+核心用纯 MoonBit 编写，没有第三方依赖。Python 仅用于测试验证。
 
 ## 安装
 
@@ -71,6 +71,8 @@ Open
 
 ## API 速览
 
+[入门教程](https://github.com/LP-XXX/moonmo/blob/main/docs/tutorial.md) · [完整 API 参考](https://github.com/LP-XXX/moonmo/blob/main/docs/api.md)
+
 | 方法 | 用途 |
 | --- | --- |
 | `Catalog::from_bytes` / `Catalog::empty` | 加载译文或创建空翻译目录 |
@@ -84,6 +86,8 @@ Open
 
 在仓库根目录用 `moonc 1.0.0-rc3` 或更高版本运行 `moon test --target native`。
 [CI](https://github.com/LP-XXX/moonmo/actions/workflows/ci.yml) 覆盖 native、wasm、wasm-gc 和 js。
+
+在仓库根目录运行 `moon bench --target native --release examples/todo`，分别测量从内存加载法语目录和 `gettext("Checklist")` 命中查询的耗时。
 
 ## 许可证
 

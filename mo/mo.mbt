@@ -80,14 +80,14 @@ pub fn parse_mo(bytes : Bytes) -> MoFile raise MoError {
 
 ///|
 /// Write the diagnostic representation of RawEntry to a logger.
-/// Example: `value.to_string()`.
+/// Example: `Show::to_string(value)`.
 pub impl Show for RawEntry with fn output(self, logger) {
   logger.write_string(@debug.to_string(self))
 }
 
 ///|
 /// Write the diagnostic representation of MoFile to a logger.
-/// Example: `value.to_string()`.
+/// Example: `Show::to_string(value)`.
 pub impl Show for MoFile with fn output(self, logger) {
   logger.write_string(@debug.to_string(self))
 }

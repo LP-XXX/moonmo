@@ -20,7 +20,7 @@ pub enum BinaryOp {
 
 ///|
 /// Write the diagnostic representation of BinaryOp to a logger.
-/// Example: `value.to_string()`.
+/// Example: `Show::to_string(value)`.
 pub impl Show for BinaryOp with fn output(self, logger) {
   logger.write_string(@debug.to_string(self))
 }
@@ -58,7 +58,7 @@ pub suberror PluralError {
 
 ///|
 /// Write the diagnostic representation of PluralError to a logger.
-/// Example: `value.to_string()`.
+/// Example: `Show::to_string(value)`.
 pub impl Show for PluralError with fn output(self, logger) {
   logger.write_string(@debug.to_string(self))
 }

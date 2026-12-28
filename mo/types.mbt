@@ -57,21 +57,21 @@ pub suberror MoError {
 
 ///|
 /// Write the diagnostic representation of Endianness to a logger.
-/// Example: `value.to_string()`.
+/// Example: `Show::to_string(value)`.
 pub impl Show for Endianness with fn output(self, logger) {
   logger.write_string(@debug.to_string(self))
 }
 
 ///|
 /// Write the diagnostic representation of MoHeader to a logger.
-/// Example: `value.to_string()`.
+/// Example: `Show::to_string(value)`.
 pub impl Show for MoHeader with fn output(self, logger) {
   logger.write_string(@debug.to_string(self))
 }
 
 ///|
 /// Write the diagnostic representation of MoError to a logger.
-/// Example: `value.to_string()`.
+/// Example: `Show::to_string(value)`.
 pub impl Show for MoError with fn output(self, logger) {
   logger.write_string(@debug.to_string(self))
 }

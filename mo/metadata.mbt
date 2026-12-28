@@ -26,7 +26,8 @@ fn header_fields(raw : String) -> (Map[String, String], String?) raise MoError {
       fields[key] = text
     }
   }
-  for line in raw.split("\n") {
+  let header = raw.strip_prefix("\uFEFF").unwrap_or(raw[:])
+  for line in header.split("\n") {
     if line.trim().is_empty() || line.has_prefix("#-#-#-#-#") {
       continue
     }
@@ -50,17 +51,28 @@ fn header_fields(raw : String) -> (Map[String, String], String?) raise MoError {
 }
 
 ///|
-/// MIME parameter separators inside a quoted value belong to that value.
+/// Only unquoted semicolons outside MIME comments separate parameters.
 fn declared_charset(content_type : String) -> String? raise MoError {
   let mut start = 0
+  let mut part = 0
+  let mut depth = 0
+  let cleaned = StringBuilder()
   let mut quoted = false
   let mut escaped = false
   let mut charset : String? = None
   let n = content_type.length()
   for i in 0..<=n {
-    if i == n || (!quoted && content_type[i] == ';') {
+    if i == n || (!quoted && depth == 0 && content_type[i] == ';') {
+      let param = if part == start {
+        content_type[start:i]
+      } else {
+        cleaned.write_view(content_type[part:i])
+        let text = cleaned.to_string()
+        cleaned.reset()
+        text[:]
+      }
       if start > 0 &&
-        content_type[start:i].split_once("=") is Some((key, raw)) &&
+        param.split_once("=") is Some((key, raw)) &&
         key.trim().to_lower() == "charset" {
         let value = raw.trim()
         let label = if value.length() >= 2 &&
@@ -77,13 +89,27 @@ fn declared_charset(content_type : String) -> String? raise MoError {
       }
       if i < n {
         start = i + 1
+        part = start
       }
     } else if escaped {
       escaped = false
-    } else if quoted && content_type[i] == '\\' {
+    } else if (quoted || depth > 0) && content_type[i] == '\\' {
       escaped = true
-    } else if content_type[i] == '"' {
+    } else if depth == 0 && content_type[i] == '"' {
       quoted = !quoted
+    } else if !quoted && content_type[i] == '(' {
+      if depth == 0 {
+        cleaned.write_view(content_type[part:i])
+        part = i
+      }
+      depth += 1
+    } else if depth > 0 && content_type[i] == ')' {
+      depth -= 1
+      if depth == 0 {
+        // A complete comment separates tokens. Never join a split label.
+        cleaned.write_char(' ')
+        part = i + 1
+      }
     }
   }
   charset
@@ -114,7 +140,7 @@ fn read_metadata(header : BytesView?) -> MoMetadata raise MoError {
 
 ///|
 /// Write the diagnostic representation of MoMetadata to a logger.
-/// Example: `value.to_string()`.
+/// Example: `Show::to_string(value)`.
 pub impl Show for MoMetadata with fn output(self, logger) {
   logger.write_string(@debug.to_string(self))
 }

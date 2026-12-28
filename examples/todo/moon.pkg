@@ -3,6 +3,10 @@ import {
   "moonbitlang/core/env",
 }
 
+import {
+  "moonbitlang/core/bench",
+} for "wbtest"
+
 pkgtype(kind: "executable")
 
 rule(

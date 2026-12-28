@@ -19,7 +19,10 @@
 /// translation is printed as `Some([text])` (hit) or `None` (miss) for the
 /// checked queries and as `[text]` for the infallible ones, so an explicit
 /// empty translation prints `Some([])` / `[]` and never looks like a miss.
-/// Diagnostics go to stderr only.
+/// A checked plural failure prints Error and sends details via eprintln
+/// (stderr on native, stdout on wasm-gc with rc3).
+/// CLI values escape backslashes and CR/LF. HTML uses character references
+/// for line breaks to preserve the single-line record.
 const USAGE : String = "usage: consumer_check --locale-dir <DIR> --locale <TAG>\n       consumer_check --file <PATH> --locale <LABEL>"
 
 ///|
@@ -51,7 +54,11 @@ struct Loaded {
 
 ///|
 fn bracket(text : String) -> String {
-  "[" + text + "]"
+  let escaped = text
+    .replace_all(old="\\", new="\\\\")
+    .replace_all(old="\r", new="\\r")
+    .replace_all(old="\n", new="\\n")
+  "[" + escaped + "]"
 }
 
 ///|
@@ -274,7 +281,10 @@ fn render_html(catalog : @moonmo.Catalog, source : String) -> String raise {
     "n1": Int(1),
     "n2": Int(2),
   }
-  template.render_values(values)
+  template
+  .render_values(values)
+  .replace_all(old="\r", new="&#13;")
+  .replace_all(old="\n", new="&#10;")
 }
 
 ///|
@@ -295,8 +305,15 @@ fn emit(invocation : Invocation, loaded : Loaded) -> Unit raise {
     "cli pgettext(status,Open) = \{bracket(catalog.pgettext("status", "Open"))}",
   )
   for n in [0UL, 1UL, 2UL] {
-    let checked = catalog.try_ngettext_checked("lamp", n)
-    println("cli try_ngettext_checked(lamp,\{n}) = \{show_hit(checked)}")
+    let checked = show_hit(catalog.try_ngettext_checked("lamp", n)) catch {
+      error => {
+        eprintln(
+          "consumer_check: try_ngettext_checked(lamp,\{n}) error=\{error}",
+        )
+        "Error"
+      }
+    }
+    println("cli try_ngettext_checked(lamp,\{n}) = \{checked}")
     println(
       "cli ngettext(lamp,lamps,\{n}) = \{bracket(catalog.ngettext("lamp", "lamps", n))}",
     )

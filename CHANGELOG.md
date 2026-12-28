@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.6 - 2026-12-28
+
+- Recognize MIME comments around charset parameters and a leading BOM in the metadata header while preserving the original header.
+- Accept either order of the two Plural-Forms assignments and keep rejecting duplicate or extra fields.
+- Reject paths containing NUL in the workspace file adapter. Report checked plural errors and keep HTML on one line in the standalone consumer.
+- Fix the Show examples for rc3 and add an API reference, a tutorial and two native catalog benchmarks in the repository.
+
 ## 0.1.5 - 2026-12-27
 
 - Shorten both quick starts and remove obsolete guides and benchmark tools.

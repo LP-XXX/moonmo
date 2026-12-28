@@ -11,7 +11,7 @@ moonmo reads GNU gettext `.mo` files in MoonBit apps and looks up translations b
 - Select plural forms using the catalog’s `Plural-Forms` rule.
 - Fall back to the source text or check whether a translation exists.
 
-The core is pure MoonBit and has no external dependencies. Python is only used for tests and benchmarks.
+The core is pure MoonBit and has no external dependencies. Python is only used for testing and verification.
 
 ## Installation
 
@@ -71,6 +71,8 @@ Run `moon run --target wasm-gc examples/demo` from the repository root to see tw
 
 ## API at a glance
 
+[Tutorial](https://github.com/LP-XXX/moonmo/blob/main/docs/tutorial.md) · [Full API reference](https://github.com/LP-XXX/moonmo/blob/main/docs/api.md) (both in Chinese)
+
 | Method | Purpose |
 | --- | --- |
 | `Catalog::from_bytes` / `Catalog::empty` | Load a catalog or create an empty one |
@@ -84,6 +86,8 @@ Run `moon run --target wasm-gc examples/demo` from the repository root to see tw
 
 With `moonc 1.0.0-rc3` or later, run `moon test --target native` from the repository root.
 [CI](https://github.com/LP-XXX/moonmo/actions/workflows/ci.yml) covers native, wasm, wasm-gc and js.
+
+Run `moon bench --target native --release examples/todo` from the repository root to time loading the French catalog from memory and looking up a hit with `gettext("Checklist")` separately.
 
 ## License
 

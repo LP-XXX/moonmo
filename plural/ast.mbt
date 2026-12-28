@@ -30,21 +30,21 @@ pub struct PluralRule {
 
 ///|
 /// Write the diagnostic representation of UnaryOp to a logger.
-/// Example: `value.to_string()`.
+/// Example: `Show::to_string(value)`.
 pub impl Show for UnaryOp with fn output(self, logger) {
   logger.write_string(@debug.to_string(self))
 }
 
 ///|
 /// Write the diagnostic representation of PluralExpr to a logger.
-/// Example: `value.to_string()`.
+/// Example: `Show::to_string(value)`.
 pub impl Show for PluralExpr with fn output(self, logger) {
   logger.write_string(@debug.to_string(self))
 }
 
 ///|
 /// Write the diagnostic representation of PluralRule to a logger.
-/// Example: `value.to_string()`.
+/// Example: `Show::to_string(value)`.
 pub impl Show for PluralRule with fn output(self, logger) {
   logger.write_string(@debug.to_string(self))
 }

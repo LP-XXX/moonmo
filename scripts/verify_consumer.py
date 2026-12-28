@@ -21,15 +21,16 @@ What the run proves, and what it deliberately does not:
   `workspace_member: true` in that JSON describes the consumer's own temporary
   workspace; the publisher `moon.work` is untouched and never contains the
   consumer.
-* Six fixed invocations cover the five contract scenarios. Every `stdout` is
-  compared character for character (after normalising CRLF to LF) against an
+* Nine invocations cover the five contract scenarios and three regressions.
+  Every stdout is compared exactly (after normalising CRLF to LF) against an
   expectation derived from the committed fixtures, so a real translation, an
   explicit empty translation and a source-text fallback can never be confused.
   Cases 1-3 must leave `stderr` byte-empty; cases 4, 5a and 5b must report
   `FsLoadError::IoError` / `FsLoadError::CatalogError` with the caller's
-  relative path and the inner variant.
-* Only already-committed `.mo` fixtures are consumed: this script never looks
-  for, spawns or depends on `msgfmt`.
+  relative path and the inner variant. Cases 6a and 6b report query errors
+  while still rendering fallbacks. Case 7 keeps multiline HTML on one line.
+* All inputs come from committed fixtures. Case 7 substitutes an equal-length
+  string in the temporary French catalog. No msgfmt is required.
 
 Exit codes: 0 on success, 1 on any assertion failure, 2 on a usage error, an
 unusable `moon`, or an evidence directory inside the publisher repository.
@@ -65,6 +66,9 @@ LOCALE_SOURCES = {
     "explicit_empty.mo": "fixtures/malformed/explicit_empty_le.mo",
     "short_header.mo": "fixtures/malformed/short_header.mo",
     "charset_gbk.mo": "fixtures/malformed/charset_gbk.mo",
+    "missing_form.mo": "fixtures/malformed/missing_form.mo",
+    "division_by_zero.mo": "fixtures/malformed/division_by_zero.mo",
+    "multiline.mo": "fixtures/mo/fr_le.mo",
 }
 
 # Tracked content that the temporary dependency tree is allowed to contain.
@@ -127,11 +131,12 @@ def model(**overrides: object) -> dict:
 
 
 def option_repr(hit):
-    return "None" if hit is None else f"Some([{hit}])"
+    return "None" if hit is None else f"Some({lookup_repr(hit, '')})"
 
 
 def lookup_repr(hit, msgid):
-    return f"[{hit if hit is not None else msgid}]"
+    value = hit if hit is not None else msgid
+    return "[" + value.replace("\\", "\\\\").replace("\r", "\\r").replace("\n", "\\n") + "]"
 
 
 def expected_html(source: str, hits: dict) -> str:
@@ -154,7 +159,7 @@ def expected_html(source: str, hits: dict) -> str:
     parts.append(f'<span data-k="blank">{cell("blank", "blank")}</span>')
     parts.append(f'<span data-k="missing">{cell("untranslated", "Untranslated")}</span>')
     parts.append("</section>")
-    return "".join(parts)
+    return "".join(parts).replace("\r", "&#13;").replace("\n", "&#10;")
 
 
 def expected_stdout(case: dict) -> str:
@@ -172,7 +177,8 @@ def expected_stdout(case: dict) -> str:
     for n in (0, 1, 2):
         hit = hits["lamp"][n]
         msgid = "lamp" if n == 1 else "lamps"
-        lines.append(f"cli try_ngettext_checked(lamp,{n}) = {option_repr(hit)}")
+        checked = "Error" if n in case["stderr"].get("counts", ()) else option_repr(hit)
+        lines.append(f"cli try_ngettext_checked(lamp,{n}) = {checked}")
         lines.append(f"cli ngettext(lamp,lamps,{n}) = {lookup_repr(hit, msgid)}")
     lines.extend(
         [
@@ -200,6 +206,23 @@ CHINESE = model(
 )
 EXPLICIT_EMPTY = model(blank="", lamp=("first", "", "third"))
 EMPTY_CATALOG = model()
+
+
+def direct_case(case_id: str, label: str, hits: dict, stderr: dict, distinction: str):
+    return {
+        "id": case_id,
+        "title": label,
+        "argv": ["--file", f"locales/{label}.mo", "--locale", label],
+        "locale": label,
+        "resolved": label,
+        "source": "direct",
+        "reason": "none",
+        "model": hits,
+        "stderr": stderr,
+        "fixture": f"{label}.mo",
+        "distinction": distinction,
+    }
+
 
 CASES = (
     {
@@ -291,6 +314,27 @@ CASES = (
         "fixture": "charset_gbk.mo",
         "distinction": "catalog error, source text again, no panic",
     },
+    direct_case(
+        "6a-missing-form",
+        "missing_form",
+        model(lamp=("one", "many", None)),
+        {"kind": "query", "counts": (2,), "error": "PluralFormOutOfRange"},
+        "only n=2 fails, the two successful hits survive",
+    ),
+    direct_case(
+        "6b-division-by-zero",
+        "division_by_zero",
+        model(),
+        {"kind": "query", "counts": (0, 1, 2), "error": "Plural(DivisionByZero)"},
+        "checked failures are distinct from misses, CLI and HTML use source plurals",
+    ),
+    direct_case(
+        "7-multiline",
+        "multiline",
+        dict(FRENCH, ready="Lanter\\\r\nprête 🏮"),
+        {"kind": "empty"},
+        "escaped CLI text and one HTML line with CR and LF character references",
+    ),
 )
 
 CONSUMER_WORK = (
@@ -334,7 +378,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--wasm-gc",
         action="store_true",
-        help="also run scenarios 1-3 on wasm-gc and compare stdout with native",
+        help="also run scenarios 1-3 and 7 on wasm-gc and compare stdout with native",
     )
     return parser
 
@@ -557,6 +601,9 @@ def stage_consumer(
         source = dep_dir / relative
         require(source.is_file(), f"missing archived fixture: {source}")
         payload = source.read_bytes()
+        if name == "multiline.mo":
+            # Keep all MO offsets valid while exercising a literal backslash and CRLF.
+            payload = payload.replace(b"Lanterne ", b"Lanter\\\r\n", 1)
         (locales / name).write_bytes(payload)
         locale_digests[name] = sha256_bytes(payload)
     require(
@@ -578,6 +625,30 @@ def stage_consumer(
         "path": str(consumer_dir),
         "source": "git archive candidate commit",
     }
+
+
+def check_show_examples(runner: Runner, consumer_dir: Path, dep_dir: Path) -> int:
+    """Compile the actual inline Show examples with their documented types."""
+    probe = consumer_dir / "show_examples"
+    probe.mkdir()
+    imports, functions = [], []
+    pattern = re.compile(r"/// Example: `([^`\n]+)`\.\npub impl Show for (\w+) ")
+    for sub in ("", "mo", "plural", "fs"):
+        alias = sub or "moonmo"
+        imports.append(f'  "LP-XXX/moonmo{"/" + sub if sub else ""}",')
+        for source in sorted((dep_dir / sub).glob("*.mbt")):
+            for expr, name in pattern.findall(source.read_text(encoding="utf-8")):
+                functions.append(
+                    f"pub fn show_{len(functions)}(value : @{alias}.{name}) -> String {{ {expr} }}"
+                )
+    require(len(functions) == 14, f"expected 14 Show examples, found {len(functions)}")
+    (probe / "moon.pkg").write_text("\n".join(["import {", *imports, "}"]), encoding="utf-8")
+    (probe / "examples.mbt").write_text("\n".join(functions), encoding="utf-8")
+    check = runner.command(
+        [runner.moon, "check", "--deny-warn", probe.name], consumer_dir, "show-examples"
+    )
+    require(check.returncode == 0, check.stderr.decode("utf-8", "replace"))
+    return len(functions)
 
 
 def check_dependency_graph(tree_bytes: bytes, tmp: Path, evidence: Path) -> dict:
@@ -675,7 +746,7 @@ def check_dependency_graph(tree_bytes: bytes, tmp: Path, evidence: Path) -> dict
 
 
 def check_stderr(case: dict, stderr: bytes, evidence: Path, case_dir: Path) -> str:
-    """Assert the exact stderr line; the only allowed change is CRLF -> LF."""
+    """Check query diagnostics and the exact single-line load errors."""
     spec = case["stderr"]
     raw = normalize(stderr.decode("utf-8", "backslashreplace"))
     if spec["kind"] == "empty":
@@ -684,6 +755,17 @@ def check_stderr(case: dict, stderr: bytes, evidence: Path, case_dir: Path) -> s
             f"{case['id']}: stderr must be byte-empty, got {raw!r}",
         )
         return "empty"
+    if spec["kind"] == "query":
+        # A structured error can span several lines in the debug formatter.
+        reports = raw.split("consumer_check: ")
+        require(
+            reports[0] == "" and len(reports) == len(spec["counts"]) + 1,
+            f"{case['id']}: wrong number of query errors: {raw!r}",
+        )
+        for n, report in zip(spec["counts"], reports[1:]):
+            expected = f'try_ngettext_checked(lamp,{n}) error={spec["error"]}'
+            require(report.startswith(expected), f"{case['id']}: unexpected error: {report!r}")
+        return "query-error"
     lines = raw.split("\n")
     require(
         raw.endswith("\n") and len(lines) == 2,
@@ -1384,14 +1466,15 @@ def main(argv=None) -> int:
             + normalize(build.stderr.decode("utf-8", "backslashreplace")),
         )
 
-        runner.say("running the five contract scenarios")
+        runner.say("running the contract scenarios and regressions")
         native_stdout: dict = {}
         run_cases(runner, consumer_dir, evidence, "native", CASES, native_stdout)
         for record in runner.case_records:
             path = Path(record["stdout_path"])
             native_stdout[record["input_id"]] = path.read_bytes()
         if options.wasm_gc:
-            subset = tuple(case for case in CASES if case["id"].startswith(("1-", "2-", "3-")))
+            # rc3 eprintln falls back to stdout on wasm-gc.
+            subset = tuple(case for case in CASES if case["stderr"]["kind"] == "empty")
             run_cases(
                 runner, consumer_dir, evidence, "wasm-gc", subset, native_stdout
             )
@@ -1429,6 +1512,8 @@ def main(argv=None) -> int:
         summary["contract_probes"] = run_contract_probes(
             runner, consumer_dir, evidence, native_stdout
         )
+        runner.say("type checking the Show documentation examples")
+        summary["show_examples"] = check_show_examples(runner, consumer_dir, dep_dir)
     except Failure as exc:
         failures.append(str(exc))
     except (OSError, subprocess.SubprocessError) as exc:
